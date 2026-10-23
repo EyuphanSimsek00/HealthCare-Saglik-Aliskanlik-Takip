@@ -1,0 +1,125 @@
+using HealthCare.Core.Data;
+using HealthCare.Core.Models;
+
+namespace HealthCare.Core.Services;
+
+/// <summary>Kalem ve liste seçeneği işlemleri. Kalemler ve seçenekler silinmez, pasife çekilir.</summary>
+public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
+{
+    /// <summary>Her alanda (günlük, sağlık) en fazla bu kadar aktif kalem olabilir.</summary>
+    public const int MaxActiveItemsPerArea = 7;
+
+    public const string BloodPressureUnit = "mmHg";
+
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+
+    public Task<List<TrackItem>> GetActiveItemsAsync(Area area) =>
+        db.Connection.Table<TrackItem>()
+            .Where(i => i.Area == area && i.IsActive)
+            .OrderBy(i => i.SortOrder)
+            .ToListAsync();
+
+    public Task<TrackItem> GetItemAsync(int id) => db.Connection.GetAsync<TrackItem>(id);
+
+    /// <summary>
+    /// Yeni kalem ekler. Liste kalemlerinde <paramref name="listOptions"/> başlangıç seçenekleridir
+    /// (boş olabilir; kullanıcı sonra ekler).
+    /// </summary>
+    public async Task<TrackItem> AddItemAsync(TrackItem item, IEnumerable<string>? listOptions = null)
+    {
+        item.Name = item.Name.Trim();
+        if (item.Name.Length == 0)
+            throw new RuleViolationException("Kalemin adı boş olamaz.");
+
+        var active = await GetActiveItemsAsync(item.Area);
+        if (active.Count >= MaxActiveItemsPerArea)
+            throw new RuleViolationException($"Bu alanda en fazla {MaxActiveItemsPerArea} kalem olabilir.");
+
+        if (item.MeasureType == MeasureType.BloodPressure)
+            item.Unit = BloodPressureUnit;
+        if (item.MeasureType != MeasureType.List)
+            item.MultiSelect = false;
+        if (item.MeasureType != MeasureType.Medicine)
+            item.Dose = null;
+
+        item.Id = 0;
+        item.IsActive = true;
+        item.IsBuiltIn = false;
+        item.SortOrder = active.Count == 0 ? 0 : active.Max(i => i.SortOrder) + 1;
+        item.CreatedAt = _time.GetLocalNow().DateTime;
+        await db.Connection.InsertAsync(item);
+
+        if (item.MeasureType == MeasureType.List && listOptions is not null)
+            foreach (var text in listOptions)
+                await AddOptionAsync(item.Id, text);
+
+        return item;
+    }
+
+    public async Task DeactivateItemAsync(int itemId)
+    {
+        var item = await GetItemAsync(itemId);
+        item.IsActive = false;
+        await db.Connection.UpdateAsync(item);
+    }
+
+    /// <summary>Liste kaleminin seçenekleri; pasifler yalnızca istenirse (eski kayıtları göstermek için).</summary>
+    public async Task<List<ListOption>> GetOptionsAsync(int itemId, bool includeInactive = false)
+    {
+        var options = await db.Connection.Table<ListOption>()
+            .Where(o => o.TrackItemId == itemId)
+            .OrderBy(o => o.SortOrder)
+            .ToListAsync();
+        return includeInactive ? options : options.Where(o => o.IsActive).ToList();
+    }
+
+    public async Task<ListOption> AddOptionAsync(int itemId, string text)
+    {
+        var item = await GetItemAsync(itemId);
+        if (item.MeasureType != MeasureType.List)
+            throw new RuleViolationException("Seçenek yalnızca liste kalemine eklenebilir.");
+
+        text = CheckOptionText(text);
+        var all = await GetOptionsAsync(itemId, includeInactive: true);
+        if (all.Any(o => o.IsActive && string.Equals(o.Text, text, StringComparison.CurrentCultureIgnoreCase)))
+            throw new RuleViolationException("Bu seçenek listede zaten var.");
+
+        var option = new ListOption
+        {
+            TrackItemId = itemId,
+            Text = text,
+            SortOrder = all.Count == 0 ? 0 : all.Max(o => o.SortOrder) + 1,
+        };
+        await db.Connection.InsertAsync(option);
+        return option;
+    }
+
+    /// <summary>Seçeneğin adını değiştirir. Kayıtlar Id tuttuğu için eski kayıtlar yeni adla görünür.</summary>
+    public async Task RenameOptionAsync(int optionId, string newText)
+    {
+        var option = await db.Connection.GetAsync<ListOption>(optionId);
+        newText = CheckOptionText(newText);
+
+        var siblings = await GetOptionsAsync(option.TrackItemId);
+        if (siblings.Any(o => o.Id != optionId && string.Equals(o.Text, newText, StringComparison.CurrentCultureIgnoreCase)))
+            throw new RuleViolationException("Bu seçenek listede zaten var.");
+
+        option.Text = newText;
+        await db.Connection.UpdateAsync(option);
+    }
+
+    public async Task DeactivateOptionAsync(int optionId)
+    {
+        var option = await db.Connection.GetAsync<ListOption>(optionId);
+        option.IsActive = false;
+        await db.Connection.UpdateAsync(option);
+    }
+
+    private static string CheckOptionText(string text)
+    {
+        text = text.Trim();
+        if (text.Length == 0)
+            throw new RuleViolationException("Seçenek boş olamaz.");
+        return text;
+    }
+}

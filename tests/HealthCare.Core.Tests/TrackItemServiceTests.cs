@@ -1,0 +1,158 @@
+﻿using HealthCare.Core.Models;
+using HealthCare.Core.Services;
+
+namespace HealthCare.Core.Tests;
+
+public class TrackItemServiceTests : DatabaseTestBase
+{
+    private TrackItemService _items = null!;
+
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        _items = new TrackItemService(Db, Clock);
+    }
+
+    private static TrackItem NewItem(string name, Area area = Area.Daily, MeasureType type = MeasureType.Score) =>
+        new() { Name = name, Area = area, MeasureType = type, Frequency = Frequency.Event };
+
+    [Fact]
+    public async Task AddItem_UpToSevenPerArea_Succeeds()
+    {
+        // 4 hazır kalem + 3 yeni = 7
+        for (var i = 1; i <= 3; i++)
+            await _items.AddItemAsync(NewItem($"Kalem {i}"));
+
+        var active = await _items.GetActiveItemsAsync(Area.Daily);
+        Assert.Equal(7, active.Count);
+        Assert.Equal("Kalem 3", active[^1].Name);
+    }
+
+    [Fact]
+    public async Task AddItem_EighthInArea_Throws()
+    {
+        for (var i = 1; i <= 3; i++)
+            await _items.AddItemAsync(NewItem($"Kalem {i}"));
+
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.AddItemAsync(NewItem("Fazla")));
+    }
+
+    [Fact]
+    public async Task AddItem_LimitIsPerArea()
+    {
+        for (var i = 1; i <= 3; i++)
+            await _items.AddItemAsync(NewItem($"Kalem {i}"));
+
+        for (var i = 1; i <= 7; i++)
+            await _items.AddItemAsync(NewItem($"Sağlık {i}", Area.Health));
+
+        Assert.Equal(7, (await _items.GetActiveItemsAsync(Area.Health)).Count);
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.AddItemAsync(NewItem("Fazla", Area.Health)));
+    }
+
+    [Fact]
+    public async Task DeactivateItem_FreesSlot_AndKeepsRow()
+    {
+        for (var i = 1; i <= 3; i++)
+            await _items.AddItemAsync(NewItem($"Kalem {i}"));
+        var energy = (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == "Enerji");
+
+        await _items.DeactivateItemAsync(energy.Id);
+        await _items.AddItemAsync(NewItem("Yeni"));
+
+        var stored = await _items.GetItemAsync(energy.Id);
+        Assert.False(stored.IsActive);
+        Assert.DoesNotContain(await _items.GetActiveItemsAsync(Area.Daily), i => i.Id == energy.Id);
+    }
+
+    [Fact]
+    public async Task AddItem_EmptyName_Throws()
+    {
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.AddItemAsync(NewItem("  ")));
+    }
+
+    [Fact]
+    public async Task AddItem_BloodPressure_ForcesUnit()
+    {
+        var item = NewItem("Tansiyon", Area.Health, MeasureType.BloodPressure);
+        item.Unit = "başka";
+
+        var saved = await _items.AddItemAsync(item);
+
+        Assert.Equal("mmHg", (await _items.GetItemAsync(saved.Id)).Unit);
+    }
+
+    [Fact]
+    public async Task AddItem_List_AddsOptionsInOrder()
+    {
+        var item = NewItem("Semptom", Area.Health, MeasureType.List);
+        item.MultiSelect = true;
+
+        var saved = await _items.AddItemAsync(item, ["Baş ağrısı", "Bulantı"]);
+
+        var options = await _items.GetOptionsAsync(saved.Id);
+        Assert.Equal(["Baş ağrısı", "Bulantı"], options.Select(o => o.Text));
+        Assert.True((await _items.GetItemAsync(saved.Id)).MultiSelect);
+    }
+
+    [Fact]
+    public async Task AddItem_NonList_ClearsMultiSelect()
+    {
+        var item = NewItem("Su");
+        item.MultiSelect = true;
+
+        var saved = await _items.AddItemAsync(item);
+
+        Assert.False((await _items.GetItemAsync(saved.Id)).MultiSelect);
+    }
+
+    [Fact]
+    public async Task AddOption_ToNonListItem_Throws()
+    {
+        var saved = await _items.AddItemAsync(NewItem("Su"));
+
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.AddOptionAsync(saved.Id, "Bir"));
+    }
+
+    [Fact]
+    public async Task AddOption_Duplicate_Throws()
+    {
+        var saved = await _items.AddItemAsync(NewItem("Hava", type: MeasureType.List), ["Güneşli"]);
+
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.AddOptionAsync(saved.Id, "güneşli"));
+    }
+
+    [Fact]
+    public async Task RenameOption_KeepsId()
+    {
+        var saved = await _items.AddItemAsync(NewItem("Semptom", type: MeasureType.List), ["Bulantı"]);
+        var option = (await _items.GetOptionsAsync(saved.Id)).Single();
+
+        await _items.RenameOptionAsync(option.Id, "Mide bulantısı");
+
+        var renamed = (await _items.GetOptionsAsync(saved.Id)).Single();
+        Assert.Equal(option.Id, renamed.Id);
+        Assert.Equal("Mide bulantısı", renamed.Text);
+    }
+
+    [Fact]
+    public async Task RenameOption_ToEmpty_Throws()
+    {
+        var saved = await _items.AddItemAsync(NewItem("Semptom", type: MeasureType.List), ["Bulantı"]);
+        var option = (await _items.GetOptionsAsync(saved.Id)).Single();
+
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.RenameOptionAsync(option.Id, " "));
+    }
+
+    [Fact]
+    public async Task DeactivateOption_HiddenFromActive_VisibleWithInactive()
+    {
+        var saved = await _items.AddItemAsync(NewItem("Semptom", type: MeasureType.List), ["Bulantı", "Baş dönmesi"]);
+        var dizzy = (await _items.GetOptionsAsync(saved.Id)).Single(o => o.Text == "Baş dönmesi");
+
+        await _items.DeactivateOptionAsync(dizzy.Id);
+
+        Assert.Equal(["Bulantı"], (await _items.GetOptionsAsync(saved.Id)).Select(o => o.Text));
+        Assert.Equal(2, (await _items.GetOptionsAsync(saved.Id, includeInactive: true)).Count);
+    }
+}
