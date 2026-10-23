@@ -17,6 +17,29 @@
             <Label Text="Ölçüm tipi" FontAttributes="Bold" Margin="0,12,0,0" />
             <Picker ItemsSource="{Binding MeasureTypes}" SelectedItem="{Binding SelectedMeasureType}" Title="Ölçüm tipi seçin" />
 
+            <!-- Tipe göre açılan alanlar -->
+            <VerticalStackLayout IsVisible="{Binding ShowUnit}" Spacing="6" Margin="0,6,0,0">
+                <Label Text="Birim (isteğe bağlı)" FontAttributes="Bold" />
+                <Entry Text="{Binding Unit}" Placeholder="Örn. saat, bardak, adım" MaxLength="20" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout IsVisible="{Binding ShowDose}" Spacing="6" Margin="0,6,0,0">
+                <Label Text="Doz (isteğe bağlı)" FontAttributes="Bold" />
+                <Entry Text="{Binding Dose}" Placeholder="Örn. 500 mg" MaxLength="30" />
+                <Label Text="İlacın adı, kalemin adıdır." FontSize="13" Opacity="0.7" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout IsVisible="{Binding ShowBloodPressureUnit}" Spacing="2" Margin="0,6,0,0">
+                <Label Text="Birim" FontAttributes="Bold" />
+                <Label Text="{Binding BloodPressureUnit}" FontSize="16" />
+                <Label Text="Büyük ve küçük tansiyon birlikte girilir." FontSize="13" Opacity="0.7" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout IsVisible="{Binding ShowEmojiPreview}" Spacing="2" Margin="0,6,0,0">
+                <Label Text="Emojiler" FontAttributes="Bold" />
+                <Label Text="{Binding EmojiPreview}" FontSize="32" />
+            </VerticalStackLayout>
+
             <Label Text="Sıklık" FontAttributes="Bold" Margin="0,12,0,0" />
             <Picker ItemsSource="{Binding Frequencies}" SelectedItem="{Binding SelectedFrequency}" Title="Sıklık seçin" />
 

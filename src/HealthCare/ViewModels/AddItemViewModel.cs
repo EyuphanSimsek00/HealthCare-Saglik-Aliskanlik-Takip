@@ -36,7 +36,26 @@ public partial class AddItemViewModel : ObservableObject
 	public partial Choice<Area>? SelectedArea { get; set; }
 
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(ShowUnit), nameof(ShowDose), nameof(ShowBloodPressureUnit), nameof(ShowEmojiPreview))]
 	public partial Choice<MeasureType>? SelectedMeasureType { get; set; }
+
+	[ObservableProperty]
+	public partial string Unit { get; set; } = "";
+
+	[ObservableProperty]
+	public partial string Dose { get; set; } = "";
+
+	public bool ShowUnit => SelectedMeasureType?.Value == MeasureType.Number;
+
+	public bool ShowDose => SelectedMeasureType?.Value == MeasureType.Medicine;
+
+	public bool ShowBloodPressureUnit => SelectedMeasureType?.Value == MeasureType.BloodPressure;
+
+	public bool ShowEmojiPreview => SelectedMeasureType?.Value == MeasureType.Emoji;
+
+	public string BloodPressureUnit => TrackItemService.BloodPressureUnit;
+
+	public string EmojiPreview { get; } = string.Join("   ", EmojiSet.Faces);
 
 	[ObservableProperty]
 	public partial Choice<Frequency>? SelectedFrequency { get; set; }
@@ -66,6 +85,8 @@ public partial class AddItemViewModel : ObservableObject
 			Area = SelectedArea.Value,
 			MeasureType = SelectedMeasureType.Value,
 			Frequency = SelectedFrequency.Value,
+			Unit = ShowUnit && !string.IsNullOrWhiteSpace(Unit) ? Unit.Trim() : null,
+			Dose = ShowDose && !string.IsNullOrWhiteSpace(Dose) ? Dose.Trim() : null,
 		};
 
 		try
