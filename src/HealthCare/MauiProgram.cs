@@ -32,6 +32,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<ItemListPage>();
 		builder.Services.AddTransient<ItemListViewModel>();
 		builder.Services.AddTransient<AddItemPage>();
+		builder.Services.AddTransient<AddItemViewModel>();
 
 		return builder.Build();
 	}

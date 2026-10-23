@@ -74,6 +74,25 @@ public class TrackItemServiceTests : DatabaseTestBase
         Assert.True((await _items.GetItemAsync(note.Id)).IsActive);
     }
 
+    [Theory]
+    [InlineData(MeasureType.BloodPressure)]
+    [InlineData(MeasureType.Medicine)]
+    public async Task AddItem_HealthOnlyType_InDaily_Throws_InHealth_Succeeds(MeasureType type)
+    {
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.AddItemAsync(NewItem("X", Area.Daily, type)));
+
+        await _items.AddItemAsync(NewItem("X", Area.Health, type));
+    }
+
+    [Fact]
+    public void AllowedTypes_DailyExcludesHealthOnly_HealthHasAll()
+    {
+        Assert.DoesNotContain(MeasureType.BloodPressure, TrackItemService.AllowedTypes(Area.Daily));
+        Assert.DoesNotContain(MeasureType.Medicine, TrackItemService.AllowedTypes(Area.Daily));
+        Assert.Equal(6, TrackItemService.AllowedTypes(Area.Daily).Count);
+        Assert.Equal(Enum.GetValues<MeasureType>().Length, TrackItemService.AllowedTypes(Area.Health).Count);
+    }
+
     [Fact]
     public async Task AddItem_EmptyName_Throws()
     {

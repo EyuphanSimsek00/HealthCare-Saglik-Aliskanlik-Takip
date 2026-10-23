@@ -13,6 +13,12 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
+    /// <summary>Alana eklenebilecek ölçüm tipleri. Tansiyon ve ilaç yalnızca sağlık alanındadır.</summary>
+    public static IReadOnlyList<MeasureType> AllowedTypes(Area area) =>
+        Enum.GetValues<MeasureType>()
+            .Where(t => area == Area.Health || t is not (MeasureType.BloodPressure or MeasureType.Medicine))
+            .ToList();
+
     public Task<List<TrackItem>> GetActiveItemsAsync(Area area) =>
         db.Connection.Table<TrackItem>()
             .Where(i => i.Area == area && i.IsActive)
@@ -30,6 +36,8 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
         item.Name = item.Name.Trim();
         if (item.Name.Length == 0)
             throw new RuleViolationException("Kalemin adı boş olamaz.");
+        if (!AllowedTypes(item.Area).Contains(item.MeasureType))
+            throw new RuleViolationException("Tansiyon ve ilaç yalnızca Sağlık alanına eklenebilir.");
 
         var active = await GetActiveItemsAsync(item.Area);
         if (active.Count >= MaxActiveItemsPerArea)
