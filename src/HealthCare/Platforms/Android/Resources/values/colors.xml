@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#512BD4</color>
-    <color name="colorPrimaryDark">#2B0B98</color>
-    <color name="colorAccent">#2B0B98</color>
+    <!-- Durum çubuğu ve sistem öğeleri uygulama zeminiyle aynı açık ton (bkz. Resources/Styles/Colors.xaml) -->
+    <color name="colorPrimary">#F6F8F1</color>
+    <color name="colorPrimaryDark">#F6F8F1</color>
+    <color name="colorAccent">#556B2F</color>
 </resources>

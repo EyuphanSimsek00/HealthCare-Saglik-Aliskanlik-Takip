@@ -9,20 +9,22 @@
 
     <ContentPage.Resources>
         <DataTemplate x:Key="ItemRowTemplate" x:DataType="vm:ItemRow">
-            <VerticalStackLayout Padding="0,6">
-                <Label Text="{Binding Name}" FontSize="17" />
-                <Label Text="{Binding Details}" FontSize="13" Opacity="0.7" />
-            </VerticalStackLayout>
+            <Border Style="{StaticResource Card}" Margin="0,6">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="{Binding Name}" Style="{StaticResource CardTitle}" />
+                    <Label Text="{Binding Details}" Style="{StaticResource CardDetail}" />
+                </VerticalStackLayout>
+            </Border>
         </DataTemplate>
     </ContentPage.Resources>
 
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="8">
-            <Label Text="{Binding DailyHeader}" FontSize="20" FontAttributes="Bold" />
+            <Label Text="{Binding DailyHeader}" Style="{StaticResource SectionHeader}" />
             <VerticalStackLayout BindableLayout.ItemsSource="{Binding DailyItems}"
                                  BindableLayout.ItemTemplate="{StaticResource ItemRowTemplate}" />
 
-            <Label Text="{Binding HealthHeader}" FontSize="20" FontAttributes="Bold" Margin="0,16,0,0" />
+            <Label Text="{Binding HealthHeader}" Style="{StaticResource SectionHeader}" Margin="0,16,0,0" />
             <VerticalStackLayout BindableLayout.ItemsSource="{Binding HealthItems}"
                                  BindableLayout.ItemTemplate="{StaticResource ItemRowTemplate}" />
 

@@ -8,12 +8,14 @@
 
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="6">
+            <Border Style="{StaticResource Card}">
+            <VerticalStackLayout Spacing="6">
             <Label Text="Ad" FontAttributes="Bold" />
             <Entry Text="{Binding Name}" Placeholder="Örn. Su, Baş ağrısı" MaxLength="40" />
 
             <Label Text="Alan" FontAttributes="Bold" Margin="0,12,0,0" />
             <Picker ItemsSource="{Binding Areas}" SelectedItem="{Binding SelectedArea}" Title="Alan seçin" />
-            <Label Text="{Binding CapacityText}" FontSize="13" Opacity="0.7" />
+            <Label Text="{Binding CapacityText}" Style="{StaticResource CardDetail}" />
 
             <Label Text="Ölçüm tipi" FontAttributes="Bold" Margin="0,12,0,0" />
             <Picker ItemsSource="{Binding MeasureTypes}" SelectedItem="{Binding SelectedMeasureType}" Title="Ölçüm tipi seçin" />
@@ -27,13 +29,13 @@
             <VerticalStackLayout IsVisible="{Binding ShowDose}" Spacing="6" Margin="0,6,0,0">
                 <Label Text="Doz (isteğe bağlı)" FontAttributes="Bold" />
                 <Entry Text="{Binding Dose}" Placeholder="Örn. 500 mg" MaxLength="30" />
-                <Label Text="İlacın adı, kalemin adıdır." FontSize="13" Opacity="0.7" />
+                <Label Text="İlacın adı, kalemin adıdır." Style="{StaticResource CardDetail}" />
             </VerticalStackLayout>
 
             <VerticalStackLayout IsVisible="{Binding ShowBloodPressureUnit}" Spacing="2" Margin="0,6,0,0">
                 <Label Text="Birim" FontAttributes="Bold" />
                 <Label Text="{Binding BloodPressureUnit}" FontSize="16" />
-                <Label Text="Büyük ve küçük tansiyon birlikte girilir." FontSize="13" Opacity="0.7" />
+                <Label Text="Büyük ve küçük tansiyon birlikte girilir." Style="{StaticResource CardDetail}" />
             </VerticalStackLayout>
 
             <VerticalStackLayout IsVisible="{Binding ShowEmojiPreview}" Spacing="2" Margin="0,6,0,0">
@@ -73,6 +75,8 @@
 
             <Label Text="Sıklık" FontAttributes="Bold" Margin="0,12,0,0" />
             <Picker ItemsSource="{Binding Frequencies}" SelectedItem="{Binding SelectedFrequency}" Title="Sıklık seçin" />
+            </VerticalStackLayout>
+            </Border>
 
             <Button Text="Kaydet" Command="{Binding SaveCommand}" Margin="0,24,0,0" />
         </VerticalStackLayout>
