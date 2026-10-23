@@ -28,8 +28,8 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
     public Task<TrackItem> GetItemAsync(int id) => db.Connection.GetAsync<TrackItem>(id);
 
     /// <summary>
-    /// Yeni kalem ekler. Liste kalemlerinde <paramref name="listOptions"/> başlangıç seçenekleridir
-    /// (boş olabilir; kullanıcı sonra ekler).
+    /// Yeni kalem ekler. Liste kalemlerinde <paramref name="listOptions"/> başlangıç seçenekleridir;
+    /// en az bir seçenek gerekir ve seçenekler kalem kaydedilmeden önce denetlenir.
     /// </summary>
     public async Task<TrackItem> AddItemAsync(TrackItem item, IEnumerable<string>? listOptions = null)
     {
@@ -42,6 +42,8 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
         var active = await GetActiveItemsAsync(item.Area);
         if (active.Count >= MaxActiveItemsPerArea)
             throw new RuleViolationException($"Bu alanda en fazla {MaxActiveItemsPerArea} kalem olabilir.");
+
+        var options = item.MeasureType == MeasureType.List ? CheckInitialOptions(listOptions) : [];
 
         if (item.MeasureType == MeasureType.BloodPressure)
             item.Unit = BloodPressureUnit;
@@ -57,11 +59,20 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
         item.CreatedAt = _time.GetLocalNow().DateTime;
         await db.Connection.InsertAsync(item);
 
-        if (item.MeasureType == MeasureType.List && listOptions is not null)
-            foreach (var text in listOptions)
-                await AddOptionAsync(item.Id, text);
+        foreach (var text in options)
+            await AddOptionAsync(item.Id, text);
 
         return item;
+    }
+
+    private static List<string> CheckInitialOptions(IEnumerable<string>? listOptions)
+    {
+        var options = (listOptions ?? []).Select(CheckOptionText).ToList();
+        if (options.Count == 0)
+            throw new RuleViolationException("Liste kalemine en az bir seçenek eklenmelidir.");
+        if (options.Distinct(StringComparer.CurrentCultureIgnoreCase).Count() != options.Count)
+            throw new RuleViolationException("Aynı seçenek iki kez eklenemez.");
+        return options;
     }
 
     public async Task DeactivateItemAsync(int itemId)

@@ -18,6 +18,7 @@ public partial class AddItemViewModel : ObservableObject
 		_items = items;
 		SelectedArea = Areas[0];
 		SelectedFrequency = Frequencies[0];
+		SelectedTemplate = Templates[0];
 	}
 
 	public IReadOnlyList<Choice<Area>> Areas { get; } =
@@ -36,7 +37,7 @@ public partial class AddItemViewModel : ObservableObject
 	public partial Choice<Area>? SelectedArea { get; set; }
 
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(ShowUnit), nameof(ShowDose), nameof(ShowBloodPressureUnit), nameof(ShowEmojiPreview))]
+	[NotifyPropertyChangedFor(nameof(ShowUnit), nameof(ShowDose), nameof(ShowBloodPressureUnit), nameof(ShowEmojiPreview), nameof(ShowListOptions))]
 	public partial Choice<MeasureType>? SelectedMeasureType { get; set; }
 
 	[ObservableProperty]
@@ -56,6 +57,64 @@ public partial class AddItemViewModel : ObservableObject
 	public string BloodPressureUnit => TrackItemService.BloodPressureUnit;
 
 	public string EmojiPreview { get; } = string.Join("   ", EmojiSet.Faces);
+
+	// --- Liste tipi ---
+
+	public bool ShowListOptions => SelectedMeasureType?.Value == MeasureType.List;
+
+	/// <summary>"Boş liste" ve hazır şablonlar. Şablon seçilince seçenekler ve çoklu seçim doldurulur.</summary>
+	public IReadOnlyList<TemplateChoice> Templates { get; } =
+	[
+		new(null, "Boş liste"),
+		.. ListTemplates.All.Select(t => new TemplateChoice(t, t.Name)),
+	];
+
+	[ObservableProperty]
+	public partial TemplateChoice? SelectedTemplate { get; set; }
+
+	public ObservableCollection<string> Options { get; } = [];
+
+	[ObservableProperty]
+	public partial string NewOptionText { get; set; } = "";
+
+	[ObservableProperty]
+	public partial bool MultiSelect { get; set; }
+
+	partial void OnSelectedTemplateChanged(TemplateChoice? value)
+	{
+		Options.Clear();
+		var template = value?.Template;
+		if (template is null)
+		{
+			MultiSelect = false;
+			return;
+		}
+
+		foreach (var option in template.Options)
+			Options.Add(option);
+		MultiSelect = template.MultiSelect;
+		if (string.IsNullOrWhiteSpace(Name))
+			Name = template.Name;
+	}
+
+	[RelayCommand]
+	private async Task AddOptionAsync()
+	{
+		var text = NewOptionText.Trim();
+		if (text.Length == 0)
+			return;
+		if (Options.Any(o => string.Equals(o, text, StringComparison.CurrentCultureIgnoreCase)))
+		{
+			await Shell.Current.DisplayAlertAsync("Seçenek eklenemedi", "Bu seçenek listede zaten var.", "Tamam");
+			return;
+		}
+
+		Options.Add(text);
+		NewOptionText = "";
+	}
+
+	[RelayCommand]
+	private void RemoveOption(string option) => Options.Remove(option);
 
 	[ObservableProperty]
 	public partial Choice<Frequency>? SelectedFrequency { get; set; }
@@ -87,12 +146,13 @@ public partial class AddItemViewModel : ObservableObject
 			Frequency = SelectedFrequency.Value,
 			Unit = ShowUnit && !string.IsNullOrWhiteSpace(Unit) ? Unit.Trim() : null,
 			Dose = ShowDose && !string.IsNullOrWhiteSpace(Dose) ? Dose.Trim() : null,
+			MultiSelect = ShowListOptions && MultiSelect,
 		};
 
 		try
 		{
 			await _database.InitAsync();
-			await _items.AddItemAsync(item);
+			await _items.AddItemAsync(item, ShowListOptions ? Options : null);
 		}
 		catch (RuleViolationException ex)
 		{
@@ -106,6 +166,12 @@ public partial class AddItemViewModel : ObservableObject
 
 /// <summary>Seçim kutusunda gösterilen değer; kutu metin olarak <see cref="Label"/>'ı gösterir.</summary>
 public record Choice<T>(T Value, string Label)
+{
+	public override string ToString() => Label;
+}
+
+/// <summary>Hazır liste seçimi; Template boşsa "Boş liste".</summary>
+public record TemplateChoice(ListTemplate? Template, string Label)
 {
 	public override string ToString() => Label;
 }

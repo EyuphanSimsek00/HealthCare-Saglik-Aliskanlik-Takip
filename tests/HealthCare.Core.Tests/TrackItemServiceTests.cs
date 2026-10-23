@@ -123,6 +123,27 @@ public class TrackItemServiceTests : DatabaseTestBase
         Assert.True((await _items.GetItemAsync(saved.Id)).MultiSelect);
     }
 
+    [Theory]
+    [InlineData("")]                   // seçenek yok
+    [InlineData("Bulantı| bulantı ")]  // tekrar
+    [InlineData("Bulantı|  ")]         // boş seçenek
+    public async Task AddItem_List_InvalidOptions_Throws_AndAddsNothing(string joined)
+    {
+        var options = joined.Length == 0 ? [] : joined.Split('|');
+
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _items.AddItemAsync(NewItem("Semptom", Area.Health, MeasureType.List), options));
+
+        Assert.Empty(await _items.GetActiveItemsAsync(Area.Health));
+    }
+
+    [Fact]
+    public async Task AddItem_List_NullOptions_Throws()
+    {
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _items.AddItemAsync(NewItem("Semptom", Area.Health, MeasureType.List)));
+    }
+
     [Fact]
     public async Task AddItem_NonList_ClearsMultiSelect()
     {
