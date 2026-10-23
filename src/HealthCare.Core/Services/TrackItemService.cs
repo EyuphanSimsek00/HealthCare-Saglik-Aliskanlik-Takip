@@ -42,6 +42,8 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
         var active = await GetActiveItemsAsync(item.Area);
         if (active.Count >= MaxActiveItemsPerArea)
             throw new RuleViolationException($"Bu alanda en fazla {MaxActiveItemsPerArea} kalem olabilir.");
+        if (active.Any(i => string.Equals(i.Name, item.Name, StringComparison.CurrentCultureIgnoreCase)))
+            throw new RuleViolationException("Bu alanda aynı adla bir kalem zaten var.");
 
         var options = item.MeasureType == MeasureType.List ? CheckInitialOptions(listOptions) : [];
 

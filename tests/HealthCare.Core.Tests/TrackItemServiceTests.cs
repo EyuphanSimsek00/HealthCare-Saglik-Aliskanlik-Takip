@@ -94,6 +94,24 @@ public class TrackItemServiceTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task AddItem_SameNameInSameArea_Throws()
+    {
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.AddItemAsync(NewItem(" uyku ")));
+    }
+
+    [Fact]
+    public async Task AddItem_SameNameInOtherArea_OrAfterDeactivation_Succeeds()
+    {
+        await _items.AddItemAsync(NewItem("Uyku", Area.Health));
+
+        var energy = (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == "Enerji");
+        await _items.DeactivateItemAsync(energy.Id);
+        await _items.AddItemAsync(NewItem("Enerji"));
+
+        Assert.Single(await _items.GetActiveItemsAsync(Area.Daily), i => i.Name == "Enerji");
+    }
+
+    [Fact]
     public async Task AddItem_EmptyName_Throws()
     {
         await Assert.ThrowsAsync<RuleViolationException>(() => _items.AddItemAsync(NewItem("  ")));

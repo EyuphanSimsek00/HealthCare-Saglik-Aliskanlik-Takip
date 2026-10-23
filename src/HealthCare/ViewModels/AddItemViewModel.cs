@@ -130,9 +130,35 @@ public partial class AddItemViewModel : ObservableObject
 			MeasureTypes.Add(new Choice<MeasureType>(type, DisplayNames.Of(type)));
 
 		SelectedMeasureType = MeasureTypes.FirstOrDefault(c => c.Value == previous) ?? MeasureTypes[0];
+
+		_ = RefreshCapacityAsync(value.Value);
 	}
 
-	[RelayCommand]
+	// --- 7 kalem sınırı ---
+
+	[ObservableProperty]
+	[NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+	public partial bool IsAreaFull { get; set; }
+
+	[ObservableProperty]
+	public partial string CapacityText { get; set; } = "";
+
+	private async Task RefreshCapacityAsync(Area area)
+	{
+		await _database.InitAsync();
+		var count = (await _items.GetActiveItemsAsync(area)).Count;
+		if (SelectedArea?.Value != area)
+			return; // bu arada alan değiştiyse eski sonucu yazma
+
+		IsAreaFull = count >= TrackItemService.MaxActiveItemsPerArea;
+		CapacityText = IsAreaFull
+			? $"Bu alanda {count}/{TrackItemService.MaxActiveItemsPerArea} kalem var. Yeni kalem eklemek için önce bir kalemi pasife çekmek gerekir."
+			: $"Bu alanda {count}/{TrackItemService.MaxActiveItemsPerArea} kalem var.";
+	}
+
+	private bool CanSave() => !IsAreaFull;
+
+	[RelayCommand(CanExecute = nameof(CanSave))]
 	private async Task SaveAsync()
 	{
 		if (SelectedArea is null || SelectedMeasureType is null || SelectedFrequency is null)

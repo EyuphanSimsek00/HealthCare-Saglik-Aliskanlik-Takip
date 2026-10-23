@@ -13,6 +13,7 @@
 
             <Label Text="Alan" FontAttributes="Bold" Margin="0,12,0,0" />
             <Picker ItemsSource="{Binding Areas}" SelectedItem="{Binding SelectedArea}" Title="Alan seçin" />
+            <Label Text="{Binding CapacityText}" FontSize="13" Opacity="0.7" />
 
             <Label Text="Ölçüm tipi" FontAttributes="Bold" Margin="0,12,0,0" />
             <Picker ItemsSource="{Binding MeasureTypes}" SelectedItem="{Binding SelectedMeasureType}" Title="Ölçüm tipi seçin" />

@@ -7,6 +7,7 @@ public class EntryServiceTests : DatabaseTestBase
 {
     private TrackItemService _items = null!;
     private EntryService _entries = null!;
+    private int _itemCounter;
 
     public override async Task InitializeAsync()
     {
@@ -22,7 +23,7 @@ public class EntryServiceTests : DatabaseTestBase
         IEnumerable<string>? options = null) =>
         _items.AddItemAsync(new TrackItem
         {
-            Name = type.ToString(), Area = Area.Health, MeasureType = type, Frequency = frequency, MultiSelect = multi,
+            Name = $"{type} {++_itemCounter}", Area = Area.Health, MeasureType = type, Frequency = frequency, MultiSelect = multi,
         }, options);
 
     // --- Gün ve zaman ---
