@@ -1,0 +1,305 @@
+using HealthCare.Core.Models;
+using HealthCare.Core.Services;
+
+namespace HealthCare.Core.Tests;
+
+public class EntryServiceTests : DatabaseTestBase
+{
+    private TrackItemService _items = null!;
+    private EntryService _entries = null!;
+
+    public override async Task InitializeAsync()
+    {
+        await base.InitializeAsync();
+        _items = new TrackItemService(Db, Clock);
+        _entries = new EntryService(Db, Clock);
+    }
+
+    private async Task<TrackItem> BuiltIn(string name) =>
+        (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == name);
+
+    private Task<TrackItem> AddItem(MeasureType type, Frequency frequency = Frequency.Event, bool multi = false,
+        IEnumerable<string>? options = null) =>
+        _items.AddItemAsync(new TrackItem
+        {
+            Name = type.ToString(), Area = Area.Health, MeasureType = type, Frequency = frequency, MultiSelect = multi,
+        }, options);
+
+    // --- Gün ve zaman ---
+
+    [Fact]
+    public async Task Add_SetsTodayAndTimestampFromClock()
+    {
+        Clock.Now = new DateTime(2026, 10, 23, 14, 30, 0);
+        var mood = await BuiltIn("Ruh hali");
+
+        var entry = await _entries.AddEntryAsync(new Entry
+        {
+            TrackItemId = mood.Id, NumberValue = 4, Date = new DateTime(2026, 10, 1), Timestamp = new DateTime(2026, 10, 1),
+        });
+
+        Assert.Equal(new DateTime(2026, 10, 23), entry.Date);
+        Assert.Equal(new DateTime(2026, 10, 23, 14, 30, 0), entry.Timestamp);
+    }
+
+    [Fact]
+    public async Task Add_AfterMidnight_CountsAsNewDay()
+    {
+        Clock.Now = new DateTime(2026, 10, 24, 1, 0, 0);
+        var mood = await BuiltIn("Ruh hali");
+
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 3 });
+
+        Assert.Equal(new DateTime(2026, 10, 24), entry.Date);
+        Assert.Single(await _entries.GetEntriesForDateAsync(new DateTime(2026, 10, 24)));
+        Assert.Empty(await _entries.GetEntriesForDateAsync(new DateTime(2026, 10, 23)));
+    }
+
+    [Fact]
+    public async Task GetEntriesForDate_OrderedByTime()
+    {
+        var mood = await BuiltIn("Ruh hali");
+        Clock.Now = new DateTime(2026, 10, 23, 9, 0, 0);
+        var first = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 2 });
+        Clock.Now = new DateTime(2026, 10, 23, 18, 0, 0);
+        var second = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 4 });
+
+        var day = await _entries.GetEntriesForDateAsync(new DateTime(2026, 10, 23, 12, 0, 0));
+
+        Assert.Equal([first.Id, second.Id], day.Select(e => e.Id));
+    }
+
+    [Fact]
+    public async Task Add_ToInactiveItem_Throws()
+    {
+        var energy = await BuiltIn("Enerji");
+        await _items.DeactivateItemAsync(energy.Id);
+
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _entries.AddEntryAsync(new Entry { TrackItemId = energy.Id, NumberValue = 3 }));
+    }
+
+    // --- Düzeltme ---
+
+    [Fact]
+    public async Task Update_PastEntry_ChangesValue()
+    {
+        var mood = await BuiltIn("Ruh hali");
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 2 });
+        Clock.Now = Clock.Now.AddDays(3);
+
+        entry.NumberValue = 5;
+        entry.Timestamp = entry.Timestamp.AddHours(2);
+        await _entries.UpdateEntryAsync(entry);
+
+        var stored = await Db.Connection.GetAsync<Entry>(entry.Id);
+        Assert.Equal(5, stored.NumberValue);
+        Assert.Equal(new DateTime(2026, 10, 23, 12, 0, 0), stored.Timestamp);
+        Assert.Equal(new DateTime(2026, 10, 23), stored.Date);
+    }
+
+    [Fact]
+    public async Task Update_MovingToAnotherDay_Throws()
+    {
+        var mood = await BuiltIn("Ruh hali");
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 2 });
+
+        entry.Timestamp = entry.Timestamp.AddDays(-1);
+
+        await Assert.ThrowsAsync<RuleViolationException>(() => _entries.UpdateEntryAsync(entry));
+    }
+
+    [Fact]
+    public async Task Update_ChangingItem_Throws()
+    {
+        var mood = await BuiltIn("Ruh hali");
+        var energy = await BuiltIn("Enerji");
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 2 });
+
+        entry.TrackItemId = energy.Id;
+
+        await Assert.ThrowsAsync<RuleViolationException>(() => _entries.UpdateEntryAsync(entry));
+    }
+
+    [Fact]
+    public async Task Update_EntryOfInactiveItem_Allowed()
+    {
+        var energy = await BuiltIn("Enerji");
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = energy.Id, NumberValue = 2 });
+        await _items.DeactivateItemAsync(energy.Id);
+
+        entry.NumberValue = 3;
+        await _entries.UpdateEntryAsync(entry);
+
+        Assert.Equal(3, (await Db.Connection.GetAsync<Entry>(entry.Id)).NumberValue);
+    }
+
+    // --- Değer denetimi ---
+
+    [Theory]
+    [InlineData(MeasureType.Score, 1)]
+    [InlineData(MeasureType.Score, 5)]
+    [InlineData(MeasureType.Emoji, 3)]
+    [InlineData(MeasureType.YesNo, 0)]
+    [InlineData(MeasureType.YesNo, 1)]
+    [InlineData(MeasureType.Medicine, 1)]
+    [InlineData(MeasureType.Number, -2.5)]
+    public async Task Add_ValidNumber_Succeeds(MeasureType type, double value)
+    {
+        var item = await AddItem(type);
+
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, NumberValue = value, TextValue = "x" });
+
+        Assert.Equal(value, entry.NumberValue);
+        Assert.Null(entry.TextValue);
+    }
+
+    [Theory]
+    [InlineData(MeasureType.Score, 0d)]
+    [InlineData(MeasureType.Score, 6d)]
+    [InlineData(MeasureType.Emoji, 2.5)]
+    [InlineData(MeasureType.YesNo, 2d)]
+    [InlineData(MeasureType.Medicine, -1d)]
+    [InlineData(MeasureType.Number, double.NaN)]
+    [InlineData(MeasureType.Score, null)]
+    public async Task Add_InvalidNumber_Throws(MeasureType type, double? value)
+    {
+        var item = await AddItem(type);
+
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, NumberValue = value }));
+    }
+
+    [Fact]
+    public async Task Add_BloodPressure_NeedsBothValues()
+    {
+        var bp = await AddItem(MeasureType.BloodPressure);
+
+        var ok = await _entries.AddEntryAsync(new Entry { TrackItemId = bp.Id, NumberValue = 120, Number2Value = 80 });
+
+        Assert.Equal((120d, 80d), (ok.NumberValue!.Value, ok.Number2Value!.Value));
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _entries.AddEntryAsync(new Entry { TrackItemId = bp.Id, NumberValue = 120 }));
+    }
+
+    [Fact]
+    public async Task Add_Note_TrimsText_RejectsEmpty()
+    {
+        var note = await BuiltIn("Not");
+
+        var ok = await _entries.AddEntryAsync(new Entry { TrackItemId = note.Id, TextValue = "  Bugün yürüdüm. " });
+
+        Assert.Equal("Bugün yürüdüm.", ok.TextValue);
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _entries.AddEntryAsync(new Entry { TrackItemId = note.Id, TextValue = "   " }));
+    }
+
+    [Fact]
+    public async Task Add_Periodic_RequiresPeriod()
+    {
+        var item = await AddItem(MeasureType.YesNo, Frequency.Periodic);
+
+        var ok = await _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, NumberValue = 1, Period = DayPeriod.Noon });
+
+        Assert.Equal(DayPeriod.Noon, (await Db.Connection.GetAsync<Entry>(ok.Id)).Period);
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, NumberValue = 1 }));
+    }
+
+    [Fact]
+    public async Task Add_NonPeriodic_ClearsPeriod()
+    {
+        var mood = await BuiltIn("Ruh hali");
+
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 3, Period = DayPeriod.Morning });
+
+        Assert.Null(entry.Period);
+    }
+
+    // --- Liste ---
+
+    private async Task<(TrackItem Item, List<ListOption> Options)> AddSymptom(bool multi)
+    {
+        var item = await AddItem(MeasureType.List, multi: multi, options: ["Baş ağrısı", "Bulantı", "Halsizlik"]);
+        return (item, await _items.GetOptionsAsync(item.Id));
+    }
+
+    [Fact]
+    public async Task Add_List_MultiSelect_StoresIds()
+    {
+        var (item, o) = await AddSymptom(multi: true);
+
+        var entry = await _entries.AddEntryAsync(new Entry
+        {
+            TrackItemId = item.Id, TextValue = EntryService.FormatListValue([o[0].Id, o[1].Id]),
+        });
+
+        Assert.Equal([o[0].Id, o[1].Id], EntryService.ParseListValue(entry.TextValue));
+    }
+
+    [Fact]
+    public async Task Add_List_SingleSelect_RejectsTwo()
+    {
+        var (item, o) = await AddSymptom(multi: false);
+
+        await _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, TextValue = EntryService.FormatListValue([o[0].Id]) });
+        await Assert.ThrowsAsync<RuleViolationException>(() => _entries.AddEntryAsync(new Entry
+        {
+            TrackItemId = item.Id, TextValue = EntryService.FormatListValue([o[0].Id, o[1].Id]),
+        }));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("abc")]
+    [InlineData("999")]
+    public async Task Add_List_InvalidSelection_Throws(string value)
+    {
+        var (item, _) = await AddSymptom(multi: true);
+
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, TextValue = value }));
+    }
+
+    [Fact]
+    public async Task Add_List_OptionOfOtherItem_Throws()
+    {
+        var (item, _) = await AddSymptom(multi: true);
+        var (_, other) = await AddSymptom(multi: true);
+
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, TextValue = other[0].Id.ToString() }));
+    }
+
+    [Fact]
+    public async Task List_InactiveOption_RejectedForNew_KeptInOldEntry()
+    {
+        var (item, o) = await AddSymptom(multi: true);
+        var old = await _entries.AddEntryAsync(new Entry
+        {
+            TrackItemId = item.Id, TextValue = EntryService.FormatListValue([o[0].Id, o[1].Id]),
+        });
+
+        await _items.DeactivateOptionAsync(o[1].Id);
+
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, TextValue = o[1].Id.ToString() }));
+
+        // Eski kayıt düzeltilirken pasif seçenek korunabilir.
+        old.TextValue = EntryService.FormatListValue([o[1].Id, o[2].Id]);
+        await _entries.UpdateEntryAsync(old);
+        Assert.Equal([o[1].Id, o[2].Id], EntryService.ParseListValue((await Db.Connection.GetAsync<Entry>(old.Id)).TextValue));
+    }
+
+    [Fact]
+    public async Task List_RenamedOption_OldEntryStillPointsToSameOption()
+    {
+        var (item, o) = await AddSymptom(multi: true);
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, TextValue = o[1].Id.ToString() });
+
+        await _items.RenameOptionAsync(o[1].Id, "Mide bulantısı");
+
+        var id = EntryService.ParseListValue((await Db.Connection.GetAsync<Entry>(entry.Id)).TextValue).Single();
+        Assert.Equal("Mide bulantısı", (await Db.Connection.GetAsync<ListOption>(id)).Text);
+    }
+}

@@ -1,0 +1,162 @@
+using HealthCare.Core.Data;
+using HealthCare.Core.Models;
+
+namespace HealthCare.Core.Services;
+
+/// <summary>
+/// Kayıt işlemleri. Yeni kayıt yalnızca bugüne eklenir; geçmiş kayıt düzeltilebilir ama günü değiştirilemez.
+/// </summary>
+public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
+{
+    private const char ListSeparator = ';';
+
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+
+    /// <summary>Bir günün kayıtları, saate göre sıralı (günün akışı).</summary>
+    public Task<List<Entry>> GetEntriesForDateAsync(DateTime date)
+    {
+        var day = date.Date;
+        return db.Connection.Table<Entry>()
+            .Where(e => e.Date == day)
+            .OrderBy(e => e.Timestamp)
+            .ToListAsync();
+    }
+
+    /// <summary>
+    /// Kalemin değerini şimdiki zamanla kaydeder. Date ve Timestamp saatten atanır;
+    /// <paramref name="entry"/> içindeki değerleri yok sayılır.
+    /// </summary>
+    public async Task<Entry> AddEntryAsync(Entry entry)
+    {
+        var item = await db.Connection.GetAsync<TrackItem>(entry.TrackItemId);
+        if (!item.IsActive)
+            throw new RuleViolationException("Pasif kaleme yeni kayıt eklenemez.");
+
+        await ValidateAsync(item, entry, previouslySelected: []);
+
+        var now = _time.GetLocalNow().DateTime;
+        entry.Id = 0;
+        entry.Timestamp = now;
+        entry.Date = now.Date;
+        await db.Connection.InsertAsync(entry);
+        return entry;
+    }
+
+    /// <summary>
+    /// Var olan kaydı düzeltir: değerler, periyot ve aynı gün içinde saat değişebilir.
+    /// Kaydın günü ve kalemi değiştirilemez.
+    /// </summary>
+    public async Task UpdateEntryAsync(Entry changed)
+    {
+        var original = await db.Connection.GetAsync<Entry>(changed.Id);
+        if (changed.TrackItemId != original.TrackItemId)
+            throw new RuleViolationException("Kaydın kalemi değiştirilemez.");
+        if (changed.Timestamp.Date != original.Date)
+            throw new RuleViolationException("Kaydın günü değiştirilemez.");
+
+        var item = await db.Connection.GetAsync<TrackItem>(original.TrackItemId);
+        // Sonradan pasife çekilen bir seçenek, onu zaten içeren eski kayıtta kalabilir.
+        var previouslySelected = item.MeasureType == MeasureType.List ? ParseListValue(original.TextValue) : [];
+        await ValidateAsync(item, changed, previouslySelected);
+
+        changed.Date = original.Date;
+        await db.Connection.UpdateAsync(changed);
+    }
+
+    public static string FormatListValue(IEnumerable<int> optionIds) =>
+        string.Join(ListSeparator, optionIds);
+
+    public static List<int> ParseListValue(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return [];
+        var ids = new List<int>();
+        foreach (var part in value.Split(ListSeparator))
+        {
+            if (!int.TryParse(part, out var id))
+                throw new RuleViolationException("Liste değeri geçersiz.");
+            ids.Add(id);
+        }
+        return ids;
+    }
+
+    private async Task ValidateAsync(TrackItem item, Entry entry, IReadOnlyCollection<int> previouslySelected)
+    {
+        if (item.Frequency == Frequency.Periodic && entry.Period is null)
+            throw new RuleViolationException("Periyotlu kalemde sabah, öğle veya akşam seçilmelidir.");
+        if (item.Frequency != Frequency.Periodic)
+            entry.Period = null;
+
+        switch (item.MeasureType)
+        {
+            case MeasureType.Score:
+            case MeasureType.Emoji:
+                RequireWhole(entry.NumberValue, 1, 5, "Değer 1 ile 5 arasında olmalıdır.");
+                OnlyNumber(entry);
+                break;
+
+            case MeasureType.YesNo:
+            case MeasureType.Medicine:
+                RequireWhole(entry.NumberValue, 0, 1, "Değer var (1) ya da yok (0) olmalıdır.");
+                OnlyNumber(entry);
+                break;
+
+            case MeasureType.Number:
+                if (entry.NumberValue is not { } n || !double.IsFinite(n))
+                    throw new RuleViolationException("Bir sayı girilmelidir.");
+                OnlyNumber(entry);
+                break;
+
+            case MeasureType.BloodPressure:
+                if (entry.NumberValue is not { } high || entry.Number2Value is not { } low
+                    || !double.IsFinite(high) || !double.IsFinite(low) || high <= 0 || low <= 0)
+                    throw new RuleViolationException("Tansiyon için büyük ve küçük değer girilmelidir.");
+                entry.TextValue = null;
+                break;
+
+            case MeasureType.Text:
+                if (string.IsNullOrWhiteSpace(entry.TextValue))
+                    throw new RuleViolationException("Yazı boş olamaz.");
+                entry.TextValue = entry.TextValue.Trim();
+                entry.NumberValue = entry.Number2Value = null;
+                break;
+
+            case MeasureType.List:
+                await ValidateListAsync(item, entry, previouslySelected);
+                entry.NumberValue = entry.Number2Value = null;
+                break;
+        }
+    }
+
+    private async Task ValidateListAsync(TrackItem item, Entry entry, IReadOnlyCollection<int> previouslySelected)
+    {
+        var ids = ParseListValue(entry.TextValue);
+        if (ids.Count == 0)
+            throw new RuleViolationException("En az bir seçenek seçilmelidir.");
+        if (ids.Distinct().Count() != ids.Count)
+            throw new RuleViolationException("Aynı seçenek iki kez seçilemez.");
+        if (!item.MultiSelect && ids.Count > 1)
+            throw new RuleViolationException("Bu kalemde yalnızca bir seçenek seçilebilir.");
+
+        var options = await db.Connection.Table<ListOption>()
+            .Where(o => o.TrackItemId == item.Id)
+            .ToListAsync();
+        var allowed = options.Where(o => o.IsActive || previouslySelected.Contains(o.Id)).Select(o => o.Id).ToHashSet();
+        if (!ids.All(allowed.Contains))
+            throw new RuleViolationException("Seçilen seçenek bu kaleme ait değil ya da pasif.");
+
+        entry.TextValue = FormatListValue(ids);
+    }
+
+    private static void RequireWhole(double? value, int min, int max, string message)
+    {
+        if (value is not { } v || v != Math.Floor(v) || v < min || v > max)
+            throw new RuleViolationException(message);
+    }
+
+    private static void OnlyNumber(Entry entry)
+    {
+        entry.Number2Value = null;
+        entry.TextValue = null;
+    }
+}
