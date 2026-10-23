@@ -38,6 +38,7 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
         entry.Id = 0;
         entry.Timestamp = now;
         entry.Date = now.Date;
+        await EnsureNoDuplicateAsync(item, entry);
         await db.Connection.InsertAsync(entry);
         return entry;
     }
@@ -60,7 +61,26 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
         await ValidateAsync(item, changed, previouslySelected);
 
         changed.Date = original.Date;
+        await EnsureNoDuplicateAsync(item, changed);
         await db.Connection.UpdateAsync(changed);
+    }
+
+    /// <summary>
+    /// Günde bir kalemde günde tek kayıt, periyotlu kalemde her periyot için günde tek kayıt olabilir.
+    /// </summary>
+    private async Task EnsureNoDuplicateAsync(TrackItem item, Entry entry)
+    {
+        if (item.Frequency == Frequency.Event)
+            return;
+
+        var sameDay = await db.Connection.Table<Entry>()
+            .Where(e => e.TrackItemId == item.Id && e.Date == entry.Date && e.Id != entry.Id)
+            .ToListAsync();
+
+        if (item.Frequency == Frequency.OncePerDay && sameDay.Count > 0)
+            throw new RuleViolationException("Bu kalem için bugün zaten kayıt var; mevcut kaydı düzeltebilirsiniz.");
+        if (item.Frequency == Frequency.Periodic && sameDay.Any(e => e.Period == entry.Period))
+            throw new RuleViolationException("Bu periyot için bugün zaten kayıt var; mevcut kaydı düzeltebilirsiniz.");
     }
 
     public static string FormatListValue(IEnumerable<int> optionIds) =>

@@ -216,6 +216,59 @@ public class EntryServiceTests : DatabaseTestBase
         Assert.Null(entry.Period);
     }
 
+    // --- Tekrar engeli ---
+
+    [Fact]
+    public async Task Add_OncePerDay_SecondSameDay_Throws_NextDay_Succeeds()
+    {
+        var sleep = await BuiltIn("Uyku");
+        await _entries.AddEntryAsync(new Entry { TrackItemId = sleep.Id, NumberValue = 7 });
+
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _entries.AddEntryAsync(new Entry { TrackItemId = sleep.Id, NumberValue = 8 }));
+
+        Clock.Now = Clock.Now.AddDays(1);
+        await _entries.AddEntryAsync(new Entry { TrackItemId = sleep.Id, NumberValue = 8 });
+    }
+
+    [Fact]
+    public async Task Add_Periodic_SamePeriodTwice_Throws_OtherPeriod_Succeeds()
+    {
+        var item = await AddItem(MeasureType.YesNo, Frequency.Periodic);
+        await _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, NumberValue = 1, Period = DayPeriod.Morning });
+
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, NumberValue = 0, Period = DayPeriod.Morning }));
+
+        await _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, NumberValue = 1, Period = DayPeriod.Evening });
+        Assert.Equal(2, (await _entries.GetEntriesForDateAsync(Clock.Now)).Count);
+    }
+
+    [Fact]
+    public async Task Update_Periodic_ToTakenPeriod_Throws_SamePeriod_Allowed()
+    {
+        var item = await AddItem(MeasureType.YesNo, Frequency.Periodic);
+        await _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, NumberValue = 1, Period = DayPeriod.Morning });
+        var noon = await _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, NumberValue = 1, Period = DayPeriod.Noon });
+
+        noon.NumberValue = 0;
+        await _entries.UpdateEntryAsync(noon);
+
+        noon.Period = DayPeriod.Morning;
+        await Assert.ThrowsAsync<RuleViolationException>(() => _entries.UpdateEntryAsync(noon));
+    }
+
+    [Fact]
+    public async Task Add_Event_ManyPerDay_Allowed()
+    {
+        var mood = await BuiltIn("Ruh hali");
+
+        await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 2 });
+        await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 4 });
+
+        Assert.Equal(2, (await _entries.GetEntriesForDateAsync(Clock.Now)).Count);
+    }
+
     // --- Liste ---
 
     private async Task<(TrackItem Item, List<ListOption> Options)> AddSymptom(bool multi)

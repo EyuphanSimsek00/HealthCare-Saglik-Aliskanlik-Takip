@@ -59,6 +59,8 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
     public async Task DeactivateItemAsync(int itemId)
     {
         var item = await GetItemAsync(itemId);
+        if (item.IsBuiltIn && item.Name == BuiltInNames.Note)
+            throw new RuleViolationException("Not kalemi pasife çekilemez; not alanı bu kaleme bağlıdır.");
         item.IsActive = false;
         await db.Connection.UpdateAsync(item);
     }

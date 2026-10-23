@@ -66,6 +66,15 @@ public class TrackItemServiceTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task DeactivateItem_Note_Throws()
+    {
+        var note = (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == "Not");
+
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.DeactivateItemAsync(note.Id));
+        Assert.True((await _items.GetItemAsync(note.Id)).IsActive);
+    }
+
+    [Fact]
     public async Task AddItem_EmptyName_Throws()
     {
         await Assert.ThrowsAsync<RuleViolationException>(() => _items.AddItemAsync(NewItem("  ")));
