@@ -1,0 +1,73 @@
+using HealthCare.Core.Data;
+using HealthCare.Core.Models;
+
+namespace HealthCare.Core.Tests;
+
+public class DatabaseTests : DatabaseTestBase
+{
+    [Fact]
+    public async Task Init_AddsFourBuiltInDailyItems()
+    {
+        var items = await Db.Connection.Table<TrackItem>().OrderBy(i => i.SortOrder).ToListAsync();
+
+        Assert.Equal(["Ruh hali", "Enerji", "Uyku", "Not"], items.Select(i => i.Name));
+        Assert.All(items, i =>
+        {
+            Assert.True(i.IsBuiltIn);
+            Assert.True(i.IsActive);
+            Assert.Equal(Area.Daily, i.Area);
+        });
+        Assert.Equal((MeasureType.Emoji, Frequency.Event), (items[0].MeasureType, items[0].Frequency));
+        Assert.Equal((MeasureType.Score, Frequency.Event), (items[1].MeasureType, items[1].Frequency));
+        Assert.Equal((MeasureType.Number, Frequency.OncePerDay, "saat"), (items[2].MeasureType, items[2].Frequency, items[2].Unit));
+        Assert.Equal((MeasureType.Text, Frequency.Event), (items[3].MeasureType, items[3].Frequency));
+    }
+
+    [Fact]
+    public async Task Init_RunTwice_DoesNotDuplicateBuiltIns()
+    {
+        await Db.InitAsync();
+
+        Assert.Equal(4, await Db.Connection.Table<TrackItem>().CountAsync());
+    }
+
+    [Fact]
+    public async Task Entry_RoundTripsAllFields()
+    {
+        var entry = new Entry
+        {
+            TrackItemId = 1,
+            Date = new DateTime(2026, 10, 23),
+            Timestamp = new DateTime(2026, 10, 23, 8, 15, 0),
+            NumberValue = 120,
+            Number2Value = 80,
+            TextValue = "3;5",
+            Period = DayPeriod.Evening,
+        };
+        await Db.Connection.InsertAsync(entry);
+
+        var loaded = await Db.Connection.GetAsync<Entry>(entry.Id);
+
+        Assert.Equivalent(entry, loaded);
+    }
+
+    [Fact]
+    public async Task Entry_NullPeriod_StaysNull()
+    {
+        var entry = new Entry { TrackItemId = 1, Date = new DateTime(2026, 10, 23), Timestamp = new DateTime(2026, 10, 23, 9, 0, 0) };
+        await Db.Connection.InsertAsync(entry);
+
+        var loaded = await Db.Connection.GetAsync<Entry>(entry.Id);
+
+        Assert.Null(loaded.Period);
+        Assert.Null(loaded.NumberValue);
+    }
+
+    [Fact]
+    public void ListTemplates_ContainWeatherAndSymptom()
+    {
+        Assert.Equal(["Hava durumu", "Semptom"], ListTemplates.All.Select(t => t.Name));
+        Assert.False(ListTemplates.All[0].MultiSelect);
+        Assert.True(ListTemplates.All[1].MultiSelect);
+    }
+}
