@@ -1,4 +1,4 @@
-﻿using HealthCare.Core.Data;
+using HealthCare.Core.Data;
 using HealthCare.Core.Services;
 using HealthCare.Pages;
 using HealthCare.ViewModels;
@@ -29,8 +29,8 @@ public static class MauiProgram
 		builder.Services.AddSingleton<TrackItemService>();
 		builder.Services.AddSingleton<EntryService>();
 
-		builder.Services.AddTransient<ItemListPage>();
-		builder.Services.AddTransient<ItemListViewModel>();
+		builder.Services.AddTransient<TodayPage>();
+		builder.Services.AddTransient<TodayViewModel>();
 		builder.Services.AddTransient<AddItemPage>();
 		builder.Services.AddTransient<AddItemViewModel>();
 

@@ -2,11 +2,11 @@ using HealthCare.ViewModels;
 
 namespace HealthCare.Pages;
 
-public partial class ItemListPage : ContentPage
+public partial class TodayPage : ContentPage
 {
-	private readonly ItemListViewModel _viewModel;
+	private readonly TodayViewModel _viewModel;
 
-	public ItemListPage(ItemListViewModel viewModel)
+	public TodayPage(TodayViewModel viewModel)
 	{
 		InitializeComponent();
 		BindingContext = _viewModel = viewModel;
@@ -15,7 +15,7 @@ public partial class ItemListPage : ContentPage
 	protected override async void OnAppearing()
 	{
 		base.OnAppearing();
-		// Ekleme sayfasından dönüşte de liste yenilenir.
+		// Kalem ekleme sayfasından dönüşte kartlar yenilenir.
 		await _viewModel.LoadAsync();
 	}
 }

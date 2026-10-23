@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Ana ekran (günlük). Üst çubuk gizli; tarih ve Günlük/Sağlık seçimi sayfanın kendi başlığında. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:HealthCare.ViewModels"
+             x:Class="HealthCare.Pages.TodayPage"
+             x:DataType="vm:TodayViewModel"
+             Shell.NavBarIsVisible="False"
+             Title="Bugün">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,24,20,20" Spacing="12">
+
+            <!-- Başlık: tarih ve alan seçimi -->
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                <VerticalStackLayout VerticalOptions="Center">
+                    <Label Text="Bugün" Style="{StaticResource CardDetail}" />
+                    <Label Text="{Binding DateText}" FontFamily="MontserratSemibold" FontSize="22" />
+                </VerticalStackLayout>
+
+                <Border Grid.Column="1" StrokeThickness="0" StrokeShape="RoundRectangle 18"
+                        BackgroundColor="{StaticResource PrimarySoft}" Padding="4" VerticalOptions="Center">
+                    <HorizontalStackLayout Spacing="4">
+                        <!-- Seçili alan -->
+                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                                BackgroundColor="{StaticResource Primary}" Padding="14,6">
+                            <Label Text="Günlük" FontFamily="MontserratSemibold" TextColor="{StaticResource OnPrimary}" />
+                        </Border>
+                        <!-- Sağlık penceresi Faz 7'de açılacak -->
+                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                                BackgroundColor="Transparent" Padding="14,6" Opacity="0.45">
+                            <Label Text="Sağlık" FontFamily="MontserratSemibold" TextColor="{StaticResource OnPrimary}" />
+                        </Border>
+                    </HorizontalStackLayout>
+                </Border>
+            </Grid>
+
+            <!-- Kalem kartları -->
+            <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Cards}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ItemCardViewModel">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="{Binding Name}" Style="{StaticResource CardTitle}" />
+                                <Label Text="{Binding Details}" Style="{StaticResource CardDetail}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Button Text="+ Kalem ekle" Command="{Binding AddItemCommand}"
+                    BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}"
+                    HorizontalOptions="Center" Margin="0,4,0,0" />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

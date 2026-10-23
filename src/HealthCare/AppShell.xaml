@@ -7,8 +7,8 @@
     Title="healthCare">
 
     <ShellContent
-        Title="Kalemler"
-        ContentTemplate="{DataTemplate pages:ItemListPage}"
-        Route="ItemListPage" />
+        Title="Bugün"
+        ContentTemplate="{DataTemplate pages:TodayPage}"
+        Route="TodayPage" />
 
 </Shell>
