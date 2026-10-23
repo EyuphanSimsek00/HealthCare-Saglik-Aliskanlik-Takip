@@ -1,12 +1,22 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using HealthCare.Core.Data;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace HealthCare;
 
 public partial class App : Application
 {
-	public App()
+	private readonly HealthCareDatabase _database;
+
+	public App(HealthCareDatabase database)
 	{
 		InitializeComponent();
+		_database = database;
+	}
+
+	protected override async void OnStart()
+	{
+		// Tabloları oluşturur; ilk açılışta hazır kalemleri ekler.
+		await _database.InitAsync();
 	}
 
 	protected override Window CreateWindow(IActivationState? activationState)

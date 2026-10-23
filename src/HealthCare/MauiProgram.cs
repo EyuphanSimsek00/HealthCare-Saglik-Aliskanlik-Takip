@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using HealthCare.Core.Data;
+using HealthCare.Core.Services;
+using Microsoft.Extensions.Logging;
 
 namespace HealthCare;
 
@@ -18,6 +20,12 @@ public static class MauiProgram
 #if DEBUG
 		builder.Logging.AddDebug();
 #endif
+
+		// Veri yalnızca telefonda: uygulamanın kendi klasöründe tek SQLite dosyası.
+		var databasePath = Path.Combine(FileSystem.AppDataDirectory, "healthcare.db3");
+		builder.Services.AddSingleton(_ => new HealthCareDatabase(databasePath));
+		builder.Services.AddSingleton<TrackItemService>();
+		builder.Services.AddSingleton<EntryService>();
 
 		return builder.Build();
 	}
