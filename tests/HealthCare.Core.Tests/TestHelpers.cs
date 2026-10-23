@@ -15,7 +15,7 @@ public class FixedTimeProvider(DateTime now) : TimeProvider
 /// <summary>Her test için geçici dosyada yeni bir veri tabanı açar, test bitince siler.</summary>
 public abstract class DatabaseTestBase : IAsyncLifetime
 {
-    private readonly string _path = Path.Combine(Path.GetTempPath(), $"healthcare-test-{Guid.NewGuid():N}.db3");
+    protected string DatabasePath { get; } = Path.Combine(Path.GetTempPath(), $"healthcare-test-{Guid.NewGuid():N}.db3");
 
     protected FixedTimeProvider Clock { get; } = new(new DateTime(2026, 10, 23, 10, 0, 0));
 
@@ -23,13 +23,13 @@ public abstract class DatabaseTestBase : IAsyncLifetime
 
     public virtual async Task InitializeAsync()
     {
-        Db = new HealthCareDatabase(_path, Clock);
+        Db = new HealthCareDatabase(DatabasePath, Clock);
         await Db.InitAsync();
     }
 
     public async Task DisposeAsync()
     {
         await Db.CloseAsync();
-        try { File.Delete(_path); } catch (IOException) { }
+        try { File.Delete(DatabasePath); } catch (IOException) { }
     }
 }

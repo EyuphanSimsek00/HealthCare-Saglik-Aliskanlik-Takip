@@ -19,7 +19,12 @@ public class HealthCareDatabase
         _time = time ?? TimeProvider.System;
     }
 
-    public async Task InitAsync()
+    private Task? _init;
+
+    /// <summary>Birden çok kez çağrılabilir; hazırlık yalnızca bir kez yapılır, sonraki çağrılar onu bekler.</summary>
+    public Task InitAsync() => _init ??= InitCoreAsync();
+
+    private async Task InitCoreAsync()
     {
         await Connection.CreateTablesAsync<TrackItem, ListOption, Entry>();
 

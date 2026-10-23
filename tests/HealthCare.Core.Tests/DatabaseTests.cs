@@ -24,11 +24,14 @@ public class DatabaseTests : DatabaseTestBase
     }
 
     [Fact]
-    public async Task Init_RunTwice_DoesNotDuplicateBuiltIns()
+    public async Task Init_ReopenSameFile_DoesNotDuplicateBuiltIns()
     {
         await Db.InitAsync();
+        var reopened = new HealthCareDatabase(DatabasePath, Clock);
+        await reopened.InitAsync();
 
-        Assert.Equal(4, await Db.Connection.Table<TrackItem>().CountAsync());
+        Assert.Equal(4, await reopened.Connection.Table<TrackItem>().CountAsync());
+        await reopened.CloseAsync();
     }
 
     [Fact]

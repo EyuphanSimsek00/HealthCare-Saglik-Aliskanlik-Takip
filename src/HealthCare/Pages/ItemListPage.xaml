@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Geçici sayfa: Faz 4'te ana ekran gelene kadar eklenen kalemleri görmek için. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:HealthCare.ViewModels"
+             x:Class="HealthCare.Pages.ItemListPage"
+             x:DataType="vm:ItemListViewModel"
+             Title="Kalemler">
+
+    <ContentPage.Resources>
+        <DataTemplate x:Key="ItemRowTemplate" x:DataType="vm:ItemRow">
+            <VerticalStackLayout Padding="0,6">
+                <Label Text="{Binding Name}" FontSize="17" />
+                <Label Text="{Binding Details}" FontSize="13" Opacity="0.7" />
+            </VerticalStackLayout>
+        </DataTemplate>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="8">
+            <Label Text="{Binding DailyHeader}" FontSize="20" FontAttributes="Bold" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding DailyItems}"
+                                 BindableLayout.ItemTemplate="{StaticResource ItemRowTemplate}" />
+
+            <Label Text="{Binding HealthHeader}" FontSize="20" FontAttributes="Bold" Margin="0,16,0,0" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding HealthItems}"
+                                 BindableLayout.ItemTemplate="{StaticResource ItemRowTemplate}" />
+
+            <Button Text="Kalem ekle" Command="{Binding AddItemCommand}" Margin="0,24,0,0" />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

@@ -1,5 +1,7 @@
 ﻿using HealthCare.Core.Data;
 using HealthCare.Core.Services;
+using HealthCare.Pages;
+using HealthCare.ViewModels;
 using Microsoft.Extensions.Logging;
 
 namespace HealthCare;
@@ -26,6 +28,10 @@ public static class MauiProgram
 		builder.Services.AddSingleton(_ => new HealthCareDatabase(databasePath));
 		builder.Services.AddSingleton<TrackItemService>();
 		builder.Services.AddSingleton<EntryService>();
+
+		builder.Services.AddTransient<ItemListPage>();
+		builder.Services.AddTransient<ItemListViewModel>();
+		builder.Services.AddTransient<AddItemPage>();
 
 		return builder.Build();
 	}
