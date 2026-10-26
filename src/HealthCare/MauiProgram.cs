@@ -19,6 +19,11 @@ public static class MauiProgram
 				fonts.AddFont("Montserrat-SemiBold.ttf", "MontserratSemibold");
 			});
 
+#if ANDROID
+		builder.ConfigureMauiHandlers(handlers =>
+			handlers.AddHandler<TimePicker, HealthCare.Platforms.Android.ThemedTimePickerHandler>());
+#endif
+
 #if DEBUG
 		builder.Logging.AddDebug();
 #endif
@@ -35,6 +40,8 @@ public static class MauiProgram
 		builder.Services.AddTransient<AddItemViewModel>();
 		builder.Services.AddTransient<DayFlowPage>();
 		builder.Services.AddTransient<DayFlowViewModel>();
+		builder.Services.AddTransient<EditEntryPage>();
+		builder.Services.AddTransient<EditEntryViewModel>();
 
 		return builder.Build();
 	}

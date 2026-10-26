@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Kaydı düzelt: değer ve aynı gün içinde saat. Günün akışındaki bir kayda dokununca açılır. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:HealthCare.ViewModels"
+             xmlns:views="clr-namespace:HealthCare.Views"
+             x:Class="HealthCare.Pages.EditEntryPage"
+             x:DataType="vm:EditEntryViewModel"
+             Title="Kaydı düzelt">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="{Binding Title}" Style="{StaticResource CardTitle}" />
+                    <Label Text="{Binding DateText}" Style="{StaticResource CardDetail}" />
+
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,10,0,0">
+                        <Label Text="Saat" FontAttributes="Bold" VerticalOptions="Center" />
+                        <TimePicker Grid.Column="1" Time="{Binding Time}" Format="HH:mm" HorizontalOptions="Start" />
+                    </Grid>
+
+                    <views:ItemValueInput BindingContext="{Binding Card}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="Kaydet" Command="{Binding SaveCommand}" IsVisible="{Binding HasChanges}" />
+            <Button Text="Vazgeç" Command="{Binding CancelCommand}"
+                    BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" HorizontalOptions="Center" />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

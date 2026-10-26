@@ -12,6 +12,8 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
+    public Task<Entry> GetEntryAsync(int id) => db.Connection.GetAsync<Entry>(id);
+
     /// <summary>Bir günün kayıtları, saate göre sıralı (günün akışı).</summary>
     public Task<List<Entry>> GetEntriesForDateAsync(DateTime date)
     {
@@ -45,7 +47,7 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
 
     /// <summary>
     /// Var olan kaydı düzeltir: değerler, periyot ve aynı gün içinde saat değişebilir.
-    /// Kaydın günü ve kalemi değiştirilemez.
+    /// Kaydın günü ve kalemi değiştirilemez; saat gelecekte olamaz.
     /// </summary>
     public async Task UpdateEntryAsync(Entry changed)
     {
@@ -54,6 +56,8 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
             throw new RuleViolationException("Kaydın kalemi değiştirilemez.");
         if (changed.Timestamp.Date != original.Date)
             throw new RuleViolationException("Kaydın günü değiştirilemez.");
+        if (changed.Timestamp > _time.GetLocalNow().DateTime)
+            throw new RuleViolationException("Kaydın saati gelecekte olamaz.");
 
         var item = await db.Connection.GetAsync<TrackItem>(original.TrackItemId);
         // Sonradan pasife çekilen bir seçenek, onu zaten içeren eski kayıtta kalabilir.

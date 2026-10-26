@@ -111,6 +111,29 @@ public class EntryServiceTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task Update_MovingTimeEarlierSameDay_Allowed()
+    {
+        var mood = await BuiltIn("Ruh hali");
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 2 });
+
+        entry.Timestamp = Clock.Now.Date.AddHours(8);
+        await _entries.UpdateEntryAsync(entry);
+
+        Assert.Equal(Clock.Now.Date.AddHours(8), (await Db.Connection.GetAsync<Entry>(entry.Id)).Timestamp);
+    }
+
+    [Fact]
+    public async Task Update_MovingTimeIntoFuture_Throws()
+    {
+        var mood = await BuiltIn("Ruh hali");
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 2 });
+
+        entry.Timestamp = Clock.Now.AddMinutes(1);
+
+        await Assert.ThrowsAsync<RuleViolationException>(() => _entries.UpdateEntryAsync(entry));
+    }
+
+    [Fact]
     public async Task Update_ChangingItem_Throws()
     {
         var mood = await BuiltIn("Ruh hali");

@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using HealthCare.Core.Data;
 using HealthCare.Core.Models;
 using HealthCare.Core.Services;
 using Entry = HealthCare.Core.Models.Entry;
@@ -22,7 +23,8 @@ public partial class ItemCardViewModel : ObservableObject
 	/// <summary>Kartta gösterilen bugünkü kayıt (günde bir ya da seçili periyot); yoksa null.</summary>
 	private Entry? _saved;
 
-	public ItemCardViewModel(TrackItem item, IReadOnlyList<Entry> todayEntries, IReadOnlyList<ListOption> listOptions, Action changed)
+	/// <param name="editing">Doluysa kart yalnızca bu kaydı gösterir ve düzeltir (Kaydı düzelt sayfası); periyot değiştirilemez.</param>
+	public ItemCardViewModel(TrackItem item, IReadOnlyList<Entry> todayEntries, IReadOnlyList<ListOption> listOptions, Action changed, Entry? editing = null)
 	{
 		Item = item;
 		_changed = changed;
@@ -37,7 +39,12 @@ public partial class ItemCardViewModel : ObservableObject
 			_ => [],
 		};
 
-		if (item.Frequency == Frequency.Periodic)
+		if (editing is not null)
+		{
+			Periods = [];
+			ShowSaved(editing);
+		}
+		else if (item.Frequency == Frequency.Periodic)
 		{
 			Periods = Enum.GetValues<DayPeriod>().Select(p => new ValueOption((int)p, DisplayNames.Of(p), 15, SelectPeriod)).ToList();
 			SelectedPeriod = DayPeriods.ForTime(DateTime.Now);
@@ -85,6 +92,9 @@ public partial class ItemCardViewModel : ObservableObject
 	public bool ShowPeriods => IsSupported && Periods.Count > 0;
 
 	public bool ShowNotYet => !IsSupported;
+
+	/// <summary>Not kaleminde 1000, diğer yazı kalemlerinde 500 karakter.</summary>
+	public int TextMaxLength => Item.IsBuiltIn && Item.Name == BuiltInNames.Note ? 1000 : 500;
 
 	// --- Periyot ---
 

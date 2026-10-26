@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using HealthCare.Core.Data;
 using HealthCare.Core.Models;
 using HealthCare.Core.Services;
+using HealthCare.Pages;
 using Entry = HealthCare.Core.Models.Entry;
 
 namespace HealthCare.ViewModels;
@@ -41,4 +43,8 @@ public partial class DayFlowViewModel(HealthCareDatabase database, TrackItemServ
 		}
 		IsFlowEmpty = Flow.Count == 0;
 	}
+
+	[RelayCommand]
+	private Task EditEntryAsync(FlowRowViewModel row) =>
+		Shell.Current.GoToAsync($"{nameof(EditEntryPage)}?id={row.Entry.Id}");
 }
