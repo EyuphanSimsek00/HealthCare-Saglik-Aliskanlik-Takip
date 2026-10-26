@@ -105,6 +105,18 @@
             <Button Text="+ Kalem ekle" Command="{Binding AddItemCommand}"
                     BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}"
                     HorizontalOptions="Center" Margin="0,4,0,0" />
+
+            <!-- Not alanı: her not "Not" kalemine ayrı kayıt olur. Kendi Kaydet butonu kalemlerinkinden bağımsızdır. -->
+            <Border Style="{StaticResource Card}" Margin="0,8,0,0">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Not" Style="{StaticResource CardTitle}" />
+                    <Label Text="{Binding NoteSummary}" Style="{StaticResource CardDetail}" IsVisible="{Binding HasNoteSummary}" />
+                    <Editor Text="{Binding NoteText}" Placeholder="Bugün aklından geçenler" AutoSize="TextChanges"
+                            MaxLength="{Binding NoteMaxLength}" Margin="0,6,0,0" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="Kaydet" Command="{Binding SaveNoteCommand}" IsVisible="{Binding HasNote}" Margin="0,4,0,0" />
         </VerticalStackLayout>
     </ScrollView>
 
