@@ -31,7 +31,8 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		var today = DateTime.Now.Date;
 		DateText = today.ToString("d MMMM dddd", Turkish);
 
-		var todayEntries = (await entries.GetEntriesForDateAsync(today)).ToLookup(e => e.TrackItemId);
+		var todayList = await entries.GetEntriesForDateAsync(today);
+		var todayEntries = todayList.ToLookup(e => e.TrackItemId);
 
 		Cards.Clear();
 		foreach (var item in await items.GetActiveItemsAsync(Area.Daily))
@@ -49,6 +50,39 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 			Cards.Add(new ItemCardViewModel(item, todayEntries[item.Id].ToList(), options, RefreshHasChanges));
 		}
 		RefreshHasChanges();
+		await LoadFlowAsync(todayList);
+	}
+
+	// --- Günün akışı ---
+
+	/// <summary>Bugünün günlük alanı kayıtları, en yeni üstte. Pasife çekilmiş kalemlerin kayıtları da görünür.</summary>
+	public ObservableCollection<FlowRowViewModel> Flow { get; } = [];
+
+	[ObservableProperty]
+	public partial bool IsFlowEmpty { get; set; } = true;
+
+	private async Task LoadFlowAsync(List<Entry> todayList)
+	{
+		var itemsById = new Dictionary<int, TrackItem>();
+		var optionsById = new Dictionary<int, List<ListOption>>();
+		foreach (var id in todayList.Select(e => e.TrackItemId).Distinct())
+		{
+			var item = await items.GetItemAsync(id);
+			itemsById[id] = item;
+			if (item.MeasureType == MeasureType.List)
+				optionsById[id] = await items.GetOptionsAsync(id, includeInactive: true);
+		}
+
+		Flow.Clear();
+		foreach (var entry in todayList.OrderByDescending(e => e.Timestamp))
+		{
+			var item = itemsById[entry.TrackItemId];
+			if (item.Area != Area.Daily)
+				continue;
+			var options = optionsById.GetValueOrDefault(item.Id) ?? [];
+			Flow.Add(new FlowRowViewModel(entry, $"{entry.Timestamp:HH:mm}", EntryText.Title(item, entry), EntryText.Value(item, entry, options)));
+		}
+		IsFlowEmpty = Flow.Count == 0;
 	}
 
 	private void RefreshHasChanges() => HasChanges = Cards.Any(c => c.HasChange);
@@ -123,7 +157,9 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		}
 
 		NoteText = "";
-		var notes = (await entries.GetEntriesForDateAsync(DateTime.Now.Date)).Where(e => e.TrackItemId == _noteItem.Id).ToList();
-		NoteSummary = NoteSummaryText(notes);
+		// Kartlardaki kaydedilmemiş değerler silinmesin diye yalnızca not özeti ve akış yenilenir.
+		var todayList = await entries.GetEntriesForDateAsync(DateTime.Now.Date);
+		NoteSummary = NoteSummaryText(todayList.Where(e => e.TrackItemId == _noteItem.Id).ToList());
+		await LoadFlowAsync(todayList);
 	}
 }
