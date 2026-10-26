@@ -3,6 +3,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:HealthCare.ViewModels"
+             xmlns:views="clr-namespace:HealthCare.Views"
              x:Class="HealthCare.Views.ItemValueInput"
              x:DataType="vm:ItemCardViewModel">
 
@@ -49,6 +50,11 @@
             <Entry Text="{Binding NumberText}" Keyboard="Numeric" Placeholder="Değer" MaxLength="12" />
             <Label Grid.Column="1" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
         </Grid>
+
+        <!-- Süre: saat + dakika tekerleği (dakika 5'er) -->
+        <views:HourMinuteWheel IsVisible="{Binding ShowDuration}" IsDuration="True" MaxHours="24"
+                               MinuteStep="{Binding DurationMinuteStep}"
+                               Hours="{Binding DurationHours}" Minutes="{Binding DurationMinutes}" Margin="0,6,0,0" />
 
         <!-- Yazı -->
         <Editor Text="{Binding TextValue}" Placeholder="Yazın" AutoSize="TextChanges" MaxLength="{Binding TextMaxLength}"

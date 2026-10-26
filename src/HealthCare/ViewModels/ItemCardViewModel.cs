@@ -89,6 +89,8 @@ public partial class ItemCardViewModel : ObservableObject
 
 	public bool ShowText => IsSupported && Item.MeasureType == MeasureType.Text;
 
+	public bool ShowDuration => IsSupported && Item.MeasureType == MeasureType.Duration;
+
 	public bool ShowPeriods => IsSupported && Periods.Count > 0;
 
 	public bool ShowNotYet => !IsSupported;
@@ -149,6 +151,42 @@ public partial class ItemCardViewModel : ObservableObject
 	partial void OnNumberTextChanged(string value) => _changed();
 
 	partial void OnTextValueChanged(string value) => _changed();
+
+	// --- Süre (saat + dakika tekerleği) ---
+
+	/// <summary>Tekerlekte dakika adımı.</summary>
+	public int DurationMinuteStep => 5;
+
+	[ObservableProperty]
+	public partial int DurationHours { get; set; }
+
+	[ObservableProperty]
+	public partial int DurationMinutes { get; set; }
+
+	/// <summary>Tekerlek her zaman bir değer gösterdiği için yalnızca kullanıcı oynattıysa değişiklik sayılır.</summary>
+	private bool _durationTouched;
+	private bool _settingDuration;
+
+	partial void OnDurationHoursChanged(int value) => OnDurationChanged();
+
+	partial void OnDurationMinutesChanged(int value) => OnDurationChanged();
+
+	private void OnDurationChanged()
+	{
+		if (_settingDuration)
+			return;
+		_durationTouched = true;
+		_changed();
+	}
+
+	private void SetDuration(int hours, int minutes)
+	{
+		_settingDuration = true;
+		DurationHours = hours;
+		DurationMinutes = minutes;
+		_settingDuration = false;
+		_durationTouched = false;
+	}
 
 	private void Select(ValueOption option)
 	{
@@ -215,6 +253,10 @@ public partial class ItemCardViewModel : ObservableObject
 					return ids.Count > 0
 						&& (_saved is null || !ids.ToHashSet().SetEquals(EntryService.ParseListValue(_saved.TextValue)));
 
+				case MeasureType.Duration:
+					return _durationTouched
+						&& (_saved?.NumberValue is not { } savedHours || Math.Round(savedHours * 60) != DurationHours * 60 + DurationMinutes);
+
 				default:
 					return SelectedValue is not null && SelectedValue != _saved?.NumberValue;
 			}
@@ -240,6 +282,9 @@ public partial class ItemCardViewModel : ObservableObject
 				break;
 			case MeasureType.List:
 				entry.TextValue = EntryService.FormatListValue(SelectedListIds());
+				break;
+			case MeasureType.Duration:
+				entry.NumberValue = DurationHours + DurationMinutes / 60.0;
 				break;
 			default:
 				entry.NumberValue = SelectedValue;
@@ -275,6 +320,11 @@ public partial class ItemCardViewModel : ObservableObject
 			foreach (var option in Options)
 				option.IsSelected = ids.Contains((int)option.Value);
 		}
+		if (Item.MeasureType == MeasureType.Duration && entry.NumberValue is { } hours)
+		{
+			var total = (int)Math.Round(hours * 60);
+			SetDuration(total / 60, total % 60);
+		}
 	}
 
 	private void ClearInput()
@@ -282,6 +332,7 @@ public partial class ItemCardViewModel : ObservableObject
 		SelectedValue = null;
 		NumberText = "";
 		TextValue = "";
+		SetDuration(0, 0);
 		if (IsList)
 			foreach (var option in Options)
 				option.IsSelected = false;

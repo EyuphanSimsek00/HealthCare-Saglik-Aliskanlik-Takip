@@ -21,6 +21,8 @@ public class WheelPicker : ContentView
 	private readonly CollectionView _list;
 	private bool _fromScroll;
 	private bool _positioning;
+	private int _target;
+	private int _positionAttempt;
 
 	public WheelPicker()
 	{
@@ -95,21 +97,43 @@ public class WheelPicker : ContentView
 			PositionAtSelected();
 	}
 
-	/// <summary>Seçili değeri ortaya getirir; bu sırada gelen kaydırma olayları seçimi değiştirmez.</summary>
+	/// <summary>
+	/// Seçili değeri ortaya getirir; bu sırada gelen kaydırma olayları seçimi değiştirmez.
+	/// Liste yeni değiştiyse Android onu henüz yerleştirmemiş olabilir; bu yüzden kaydırma bir sonraki tura
+	/// ertelenir ve o andaki SelectedIndex kullanılır (art arda gelen istekler tek kaydırmaya iner).
+	/// </summary>
 	private void PositionAtSelected()
 	{
-		if (Items is not { Count: > 0 } items || !_list.IsLoaded)
+		if (Items is not { Count: > 0 } || !_list.IsLoaded)
 			return;
-		var index = Math.Clamp(SelectedIndex, 0, items.Count - 1);
 		_positioning = true;
-		_list.ScrollTo(index + PadRows, position: ScrollToPosition.Center, animate: false);
-		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), () => _positioning = false);
+		var attempt = ++_positionAttempt;
+		Dispatcher.Dispatch(() =>
+		{
+			if (attempt != _positionAttempt || Items is not { Count: > 0 } items)
+				return;
+			_target = Math.Clamp(SelectedIndex, 0, items.Count - 1);
+			_list.ScrollTo(_target + PadRows, position: ScrollToPosition.Center, animate: false);
+		});
+		// Hedefe ulaşıldığını bildiren kaydırma olayı gelmezse (zaten oradaysa) bir süre sonra serbest bırakılır.
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), () =>
+		{
+			if (attempt == _positionAttempt)
+				_positioning = false;
+		});
 	}
 
 	private void OnScrolled(object? sender, ItemsViewScrolledEventArgs e)
 	{
-		if (_positioning || Items is not { Count: > 0 } items)
+		if (Items is not { Count: > 0 } items)
 			return;
+		if (_positioning)
+		{
+			// Programla konumlanırken (eski konumlara ait olanlar dahil) gelen olaylar seçimi değiştirmez.
+			if (e.CenterItemIndex - PadRows == _target)
+				_positioning = false;
+			return;
+		}
 		var index = Math.Clamp(e.CenterItemIndex - PadRows, 0, items.Count - 1);
 		if (index == SelectedIndex)
 			return;
