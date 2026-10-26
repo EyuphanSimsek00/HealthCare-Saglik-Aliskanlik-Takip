@@ -1,0 +1,120 @@
+namespace HealthCare.Views;
+
+/// <summary>
+/// Sayfa içinde duran kaydırmalı tekerlek (iOS seçicisine benzer). Üç satır görünür; ortadaki satır seçilidir.
+/// Ortadaki yumuşak yeşil bant yalnızca "seçili satır"ı gösterir, değer hakkında bir anlam taşımaz.
+/// </summary>
+public class WheelPicker : ContentView
+{
+	private const double RowHeight = 44;
+	private const int VisibleRows = 3;
+	private const int PadRows = VisibleRows / 2; // ilk ve son değer ortaya gelebilsin diye boş satırlar
+
+	public static readonly BindableProperty ItemsProperty = BindableProperty.Create(
+		nameof(Items), typeof(IList<string>), typeof(WheelPicker), null,
+		propertyChanged: (b, _, _) => ((WheelPicker)b).OnItemsChanged());
+
+	public static readonly BindableProperty SelectedIndexProperty = BindableProperty.Create(
+		nameof(SelectedIndex), typeof(int), typeof(WheelPicker), 0, BindingMode.TwoWay,
+		propertyChanged: (b, _, _) => ((WheelPicker)b).OnSelectedIndexChanged());
+
+	private readonly CollectionView _list;
+	private bool _fromScroll;
+	private bool _positioning;
+
+	public WheelPicker()
+	{
+		_list = new CollectionView
+		{
+			ItemsLayout = new LinearItemsLayout(ItemsLayoutOrientation.Vertical)
+			{
+				SnapPointsType = SnapPointsType.MandatorySingle,
+				SnapPointsAlignment = SnapPointsAlignment.Center,
+			},
+			VerticalScrollBarVisibility = ScrollBarVisibility.Never,
+			BackgroundColor = Colors.Transparent,
+			ItemTemplate = new DataTemplate(() =>
+			{
+				var label = new Label
+				{
+					HeightRequest = RowHeight,
+					FontSize = 22,
+					FontFamily = "MontserratSemibold",
+					HorizontalTextAlignment = TextAlignment.Center,
+					VerticalTextAlignment = TextAlignment.Center,
+					TextColor = (Color)Application.Current!.Resources["TextPrimary"],
+				};
+				label.SetBinding(Label.TextProperty, ".");
+				return label;
+			}),
+		};
+		_list.Scrolled += OnScrolled;
+		_list.Loaded += (_, _) => PositionAtSelected();
+
+		var band = new Border
+		{
+			HeightRequest = RowHeight,
+			VerticalOptions = LayoutOptions.Center,
+			StrokeThickness = 0,
+			StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+			BackgroundColor = (Color)Application.Current!.Resources["PrimarySoft"],
+		};
+
+		Content = new Grid
+		{
+			HeightRequest = RowHeight * VisibleRows,
+			Children = { band, _list },
+		};
+	}
+
+	public IList<string>? Items
+	{
+		get => (IList<string>?)GetValue(ItemsProperty);
+		set => SetValue(ItemsProperty, value);
+	}
+
+	public int SelectedIndex
+	{
+		get => (int)GetValue(SelectedIndexProperty);
+		set => SetValue(SelectedIndexProperty, value);
+	}
+
+	private void OnItemsChanged()
+	{
+		var padded = new List<string>();
+		padded.AddRange(Enumerable.Repeat("", PadRows));
+		padded.AddRange(Items ?? []);
+		padded.AddRange(Enumerable.Repeat("", PadRows));
+		_list.ItemsSource = padded;
+		PositionAtSelected();
+	}
+
+	private void OnSelectedIndexChanged()
+	{
+		if (!_fromScroll)
+			PositionAtSelected();
+	}
+
+	/// <summary>Seçili değeri ortaya getirir; bu sırada gelen kaydırma olayları seçimi değiştirmez.</summary>
+	private void PositionAtSelected()
+	{
+		if (Items is not { Count: > 0 } items || !_list.IsLoaded)
+			return;
+		var index = Math.Clamp(SelectedIndex, 0, items.Count - 1);
+		_positioning = true;
+		_list.ScrollTo(index + PadRows, position: ScrollToPosition.Center, animate: false);
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(150), () => _positioning = false);
+	}
+
+	private void OnScrolled(object? sender, ItemsViewScrolledEventArgs e)
+	{
+		if (_positioning || Items is not { Count: > 0 } items)
+			return;
+		var index = Math.Clamp(e.CenterItemIndex - PadRows, 0, items.Count - 1);
+		if (index == SelectedIndex)
+			return;
+		_fromScroll = true;
+		SelectedIndex = index;
+		_fromScroll = false;
+	}
+}

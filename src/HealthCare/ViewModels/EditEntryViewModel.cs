@@ -24,9 +24,14 @@ public partial class EditEntryViewModel(HealthCareDatabase database, TrackItemSe
 	[ObservableProperty]
 	public partial string Title { get; set; } = "";
 
+	/// <summary>Saat tekerleğinin saati ve dakikası.</summary>
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(DateText))]
-	public partial TimeSpan Time { get; set; }
+	public partial int Hours { get; set; }
+
+	[ObservableProperty]
+	public partial int Minutes { get; set; }
+
+	private TimeSpan Time => new(Hours, Minutes, 0);
 
 	public string DateText => _original is null ? "" : _original.Date.ToString("d MMMM dddd", Turkish);
 
@@ -35,7 +40,9 @@ public partial class EditEntryViewModel(HealthCareDatabase database, TrackItemSe
 	[NotifyCanExecuteChangedFor(nameof(SaveCommand))]
 	public partial bool HasChanges { get; set; }
 
-	partial void OnTimeChanged(TimeSpan value) => RefreshHasChanges();
+	partial void OnHoursChanged(int value) => RefreshHasChanges();
+
+	partial void OnMinutesChanged(int value) => RefreshHasChanges();
 
 	private TimeSpan OriginalTime => _original is null ? default : new TimeSpan(_original.Timestamp.Hour, _original.Timestamp.Minute, 0);
 
@@ -54,7 +61,8 @@ public partial class EditEntryViewModel(HealthCareDatabase database, TrackItemSe
 		_original = entry;
 		Title = EntryText.Title(item, entry);
 		Card = new ItemCardViewModel(item, [entry], options, RefreshHasChanges, editing: entry);
-		Time = OriginalTime;
+		Hours = OriginalTime.Hours;
+		Minutes = OriginalTime.Minutes;
 		OnPropertyChanged(nameof(DateText));
 		RefreshHasChanges();
 	}
