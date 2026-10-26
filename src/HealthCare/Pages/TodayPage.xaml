@@ -43,11 +43,54 @@
                             <VerticalStackLayout Spacing="2">
                                 <Label Text="{Binding Name}" Style="{StaticResource CardTitle}" />
                                 <Label Text="{Binding Details}" Style="{StaticResource CardDetail}" />
+
+                                <!-- Emoji, puan, var/yok: basılan değer seçili olur. Seçili rengi her değerde aynıdır. -->
+                                <HorizontalStackLayout Spacing="8" Margin="0,10,0,0" IsVisible="{Binding ShowOptions}"
+                                                       BindableLayout.ItemsSource="{Binding Options}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ValueOption">
+                                            <Border StrokeShape="RoundRectangle 14" StrokeThickness="1"
+                                                    Stroke="{StaticResource CardEdgeDark}" BackgroundColor="{StaticResource PageBackground}"
+                                                    MinimumWidthRequest="48" HeightRequest="48" Padding="12,0">
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                                        <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                                <Border.GestureRecognizers>
+                                                    <TapGestureRecognizer
+                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ItemCardViewModel}}, Path=SelectCommand, x:DataType=vm:ItemCardViewModel}"
+                                                        CommandParameter="{Binding .}" />
+                                                </Border.GestureRecognizers>
+                                                <Label Text="{Binding Label}" FontSize="{Binding FontSize}" FontFamily="MontserratSemibold"
+                                                       TextColor="{StaticResource OnPrimary}"
+                                                       HorizontalOptions="Center" VerticalOptions="Center" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </HorizontalStackLayout>
+
+                                <!-- Sayı -->
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,6,0,0" IsVisible="{Binding ShowNumber}">
+                                    <Entry Text="{Binding NumberText}" Keyboard="Numeric" Placeholder="Değer" MaxLength="12" />
+                                    <Label Grid.Column="1" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
+                                </Grid>
+
+                                <!-- Yazı -->
+                                <Editor Text="{Binding TextValue}" Placeholder="Yazın" AutoSize="TextChanges" MaxLength="500"
+                                        Margin="0,6,0,0" IsVisible="{Binding ShowText}" />
+
+                                <Label Text="Bu kalemin değer girişi sonraki adımda eklenecek." Style="{StaticResource CardDetail}"
+                                       Margin="0,6,0,0" IsVisible="{Binding ShowNotYet}" />
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
+
+            <!-- Kalem değerlerinin kaydı; yalnızca girilmiş bir değer varken görünür. -->
+            <Button Text="Kaydet" Command="{Binding SaveCommand}" IsVisible="{Binding HasChanges}" Margin="0,4,0,0" />
 
             <Button Text="+ Kalem ekle" Command="{Binding AddItemCommand}"
                     BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}"
