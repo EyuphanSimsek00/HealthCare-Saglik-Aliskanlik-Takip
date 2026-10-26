@@ -70,6 +70,9 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	[RelayCommand]
 	private Task OpenFlowAsync() => Shell.Current.GoToAsync(nameof(DayFlowPage));
 
+	[RelayCommand]
+	private Task OpenNotesAsync() => Shell.Current.GoToAsync(nameof(NotesPage));
+
 	private void RefreshHasChanges() => HasChanges = Cards.Any(c => c.HasChange);
 
 	[RelayCommand]

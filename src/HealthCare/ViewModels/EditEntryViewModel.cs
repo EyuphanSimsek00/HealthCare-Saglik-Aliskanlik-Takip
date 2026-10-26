@@ -91,4 +91,19 @@ public partial class EditEntryViewModel(HealthCareDatabase database, TrackItemSe
 
 	[RelayCommand]
 	private Task CancelAsync() => Shell.Current.GoToAsync("..");
+
+	/// <summary>Onay sorusundan sonra kaydı kalıcı olarak siler.</summary>
+	[RelayCommand]
+	private async Task DeleteAsync()
+	{
+		if (_original is null)
+			return;
+		var confirmed = await Shell.Current.DisplayAlertAsync(
+			"Kaydı sil", "Bu kayıt kalıcı olarak silinecek. Geri alınamaz.", "Sil", "Vazgeç");
+		if (!confirmed)
+			return;
+
+		await entries.DeleteEntryAsync(_original.Id);
+		await Shell.Current.GoToAsync("..");
+	}
 }

@@ -258,6 +258,45 @@ public class EntryServiceTests : DatabaseTestBase
         Assert.Equal(6.75, (await Db.Connection.GetAsync<Entry>(entry.Id)).NumberValue);
     }
 
+    // --- Silme ---
+
+    [Fact]
+    public async Task Delete_RemovesOnlyThatEntry()
+    {
+        var mood = await BuiltIn("Ruh hali");
+        var first = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 2 });
+        var second = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 4 });
+
+        await _entries.DeleteEntryAsync(first.Id);
+
+        var left = await _entries.GetEntriesForDateAsync(Clock.Now);
+        Assert.Equal([second.Id], left.Select(e => e.Id));
+    }
+
+    [Fact]
+    public async Task Delete_OncePerDay_AllowsNewEntrySameDay()
+    {
+        var sleep = await BuiltIn("Uyku");
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = sleep.Id, NumberValue = 7 });
+
+        await _entries.DeleteEntryAsync(entry.Id);
+        await _entries.AddEntryAsync(new Entry { TrackItemId = sleep.Id, NumberValue = 8 });
+
+        Assert.Equal(8, (await _entries.GetEntriesForDateAsync(Clock.Now)).Single().NumberValue);
+    }
+
+    [Fact]
+    public async Task Delete_PastEntry_Allowed()
+    {
+        var energy = await BuiltIn("Enerji");
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = energy.Id, NumberValue = 3 });
+        Clock.Now = Clock.Now.AddDays(2);
+
+        await _entries.DeleteEntryAsync(entry.Id);
+
+        Assert.Empty(await _entries.GetEntriesForDateAsync(entry.Date));
+    }
+
     // --- Tekrar engeli ---
 
     [Fact]

@@ -69,6 +69,9 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
         await db.Connection.UpdateAsync(changed);
     }
 
+    /// <summary>Kaydı kalıcı olarak siler (bugün ya da geçmiş). Kalemler silinmez, yalnızca kayıtlar.</summary>
+    public Task DeleteEntryAsync(int id) => db.Connection.DeleteAsync<Entry>(id);
+
     /// <summary>
     /// Günde bir kalemde günde tek kayıt, periyotlu kalemde her periyot için günde tek kayıt olabilir.
     /// </summary>

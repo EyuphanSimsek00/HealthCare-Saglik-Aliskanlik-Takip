@@ -25,6 +25,10 @@
             <Button Text="Kaydet" Command="{Binding SaveCommand}" IsVisible="{Binding HasChanges}" />
             <Button Text="Vazgeç" Command="{Binding CancelCommand}"
                     BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" HorizontalOptions="Center" />
+
+            <!-- Kalıcı silme; onay sorusu sorulur. Gri: değerle ilgili bir renk anlamı yok. -->
+            <Button Text="Kaydı sil" Command="{Binding DeleteCommand}" Margin="0,16,0,0"
+                    BackgroundColor="Transparent" TextColor="{StaticResource TextSecondary}" HorizontalOptions="Center" />
         </VerticalStackLayout>
     </ScrollView>
 
