@@ -8,5 +8,6 @@ public partial class AppShell : Shell
 	{
 		InitializeComponent();
 		Routing.RegisterRoute(nameof(AddItemPage), typeof(AddItemPage));
+		Routing.RegisterRoute(nameof(DayFlowPage), typeof(DayFlowPage));
 	}
 }

@@ -50,40 +50,25 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 			Cards.Add(new ItemCardViewModel(item, todayEntries[item.Id].ToList(), options, RefreshHasChanges));
 		}
 		RefreshHasChanges();
-		await LoadFlowAsync(todayList);
+		await RefreshFlowSummaryAsync(todayList);
 	}
 
-	// --- Günün akışı ---
-
-	/// <summary>Bugünün günlük alanı kayıtları, en yeni üstte. Pasife çekilmiş kalemlerin kayıtları da görünür.</summary>
-	public ObservableCollection<FlowRowViewModel> Flow { get; } = [];
+	// --- Günün akışı bağlantısı (akışın kendisi ayrı sayfada) ---
 
 	[ObservableProperty]
-	public partial bool IsFlowEmpty { get; set; } = true;
+	public partial string FlowSummary { get; set; } = "";
 
-	private async Task LoadFlowAsync(List<Entry> todayList)
+	private async Task RefreshFlowSummaryAsync(List<Entry> todayList)
 	{
-		var itemsById = new Dictionary<int, TrackItem>();
-		var optionsById = new Dictionary<int, List<ListOption>>();
+		var count = 0;
 		foreach (var id in todayList.Select(e => e.TrackItemId).Distinct())
-		{
-			var item = await items.GetItemAsync(id);
-			itemsById[id] = item;
-			if (item.MeasureType == MeasureType.List)
-				optionsById[id] = await items.GetOptionsAsync(id, includeInactive: true);
-		}
-
-		Flow.Clear();
-		foreach (var entry in todayList.OrderByDescending(e => e.Timestamp))
-		{
-			var item = itemsById[entry.TrackItemId];
-			if (item.Area != Area.Daily)
-				continue;
-			var options = optionsById.GetValueOrDefault(item.Id) ?? [];
-			Flow.Add(new FlowRowViewModel(entry, $"{entry.Timestamp:HH:mm}", EntryText.Title(item, entry), EntryText.Value(item, entry, options)));
-		}
-		IsFlowEmpty = Flow.Count == 0;
+			if ((await items.GetItemAsync(id)).Area == Area.Daily)
+				count += todayList.Count(e => e.TrackItemId == id);
+		FlowSummary = count == 0 ? "Bugün henüz kayıt yok" : $"Bugün {count} kayıt";
 	}
+
+	[RelayCommand]
+	private Task OpenFlowAsync() => Shell.Current.GoToAsync(nameof(DayFlowPage));
 
 	private void RefreshHasChanges() => HasChanges = Cards.Any(c => c.HasChange);
 
@@ -157,9 +142,9 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		}
 
 		NoteText = "";
-		// Kartlardaki kaydedilmemiş değerler silinmesin diye yalnızca not özeti ve akış yenilenir.
+		// Kartlardaki kaydedilmemiş değerler silinmesin diye yalnızca not özeti ve akış özeti yenilenir.
 		var todayList = await entries.GetEntriesForDateAsync(DateTime.Now.Date);
 		NoteSummary = NoteSummaryText(todayList.Where(e => e.TrackItemId == _noteItem.Id).ToList());
-		await LoadFlowAsync(todayList);
+		await RefreshFlowSummaryAsync(todayList);
 	}
 }
