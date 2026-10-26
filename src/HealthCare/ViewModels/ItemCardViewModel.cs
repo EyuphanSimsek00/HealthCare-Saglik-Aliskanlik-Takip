@@ -9,36 +9,45 @@ namespace HealthCare.ViewModels;
 
 /// <summary>
 /// Ana ekrandaki bir kalem kartı ve kartın değer girişi.
-/// "Günde bir" kalemde bugünkü kayıt kartta görünür ve düzeltilir; olay kaleminde her kayıt yenidir.
+/// "Günde bir" kalemde bugünkü kayıt, periyotlu kalemde seçili periyodun bugünkü kaydı kartta görünür ve düzeltilir;
+/// olay kaleminde her kayıt yenidir.
 /// </summary>
 public partial class ItemCardViewModel : ObservableObject
 {
 	private static readonly CultureInfo Turkish = new("tr-TR");
 
 	private readonly Action _changed;
-	private readonly int _todayCount;
-	private readonly DateTime? _lastTimestamp;
+	private readonly List<Entry> _todayEntries;
 
-	/// <summary>"Günde bir" kalemin bugünkü kaydı; yoksa null.</summary>
+	/// <summary>Kartta gösterilen bugünkü kayıt (günde bir ya da seçili periyot); yoksa null.</summary>
 	private Entry? _saved;
 
-	public ItemCardViewModel(TrackItem item, IReadOnlyList<Entry> todayEntries, Action changed)
+	public ItemCardViewModel(TrackItem item, IReadOnlyList<Entry> todayEntries, IReadOnlyList<ListOption> listOptions, Action changed)
 	{
 		Item = item;
 		_changed = changed;
-		_todayCount = todayEntries.Count;
-		_lastTimestamp = todayEntries.Count > 0 ? todayEntries.Max(e => e.Timestamp) : null;
+		_todayEntries = [.. todayEntries];
 
 		Options = item.MeasureType switch
 		{
-			MeasureType.Emoji => EmojiSet.Faces.Select((face, i) => new ValueOption(i + 1, face, 26)).ToList(),
-			MeasureType.Score => Enumerable.Range(1, 5).Select(i => new ValueOption(i, i.ToString(), 17)).ToList(),
-			MeasureType.YesNo => [new ValueOption(1, "Var", 15), new ValueOption(0, "Yok", 15)],
+			MeasureType.Emoji => EmojiSet.Faces.Select((face, i) => new ValueOption(i + 1, face, 26, Select)).ToList(),
+			MeasureType.Score => Enumerable.Range(1, 5).Select(i => new ValueOption(i, i.ToString(), 17, Select)).ToList(),
+			MeasureType.YesNo => [new ValueOption(1, "Var", 15, Select), new ValueOption(0, "Yok", 15, Select)],
+			MeasureType.List => ListChoices(listOptions, todayEntries, Select),
 			_ => [],
 		};
 
-		if (item.Frequency == Frequency.OncePerDay && todayEntries.Count > 0)
-			ShowSaved(todayEntries[^1]);
+		if (item.Frequency == Frequency.Periodic)
+		{
+			Periods = Enum.GetValues<DayPeriod>().Select(p => new ValueOption((int)p, DisplayNames.Of(p), 15, SelectPeriod)).ToList();
+			SelectedPeriod = DayPeriods.ForTime(DateTime.Now);
+		}
+		else
+		{
+			Periods = [];
+			if (item.Frequency == Frequency.OncePerDay && todayEntries.Count > 0)
+				ShowSaved(todayEntries[^1]);
+		}
 	}
 
 	public TrackItem Item { get; }
@@ -52,29 +61,61 @@ public partial class ItemCardViewModel : ObservableObject
 			var details = $"{DisplayNames.Of(Item.MeasureType)} · {DisplayNames.Of(Item.Frequency)}";
 			if (!string.IsNullOrEmpty(Item.Unit))
 				details += $" · {Item.Unit}";
-			if (Item.Frequency == Frequency.Event && _lastTimestamp is { } last)
-				details += $" · bugün {_todayCount} kayıt, son {last:HH:mm}";
+			if (Item.Frequency == Frequency.Event && _todayEntries.Count > 0)
+				details += $" · bugün {_todayEntries.Count} kayıt, son {_todayEntries.Max(e => e.Timestamp):HH:mm}";
 			return details;
 		}
 	}
 
 	// --- Hangi giriş gösterilir ---
 
-	/// <summary>Liste ve periyotlu kalemlerin girişi sonraki adımda; tansiyon ve ilaç Sağlık penceresinde (Faz 7).</summary>
-	public bool IsSupported =>
-		Item.Frequency != Frequency.Periodic
-		&& Item.MeasureType is MeasureType.Emoji or MeasureType.Score or MeasureType.YesNo or MeasureType.Number or MeasureType.Text;
+	/// <summary>Tansiyon ve ilaç Sağlık penceresinde (Faz 7) girilecek.</summary>
+	public bool IsSupported => Item.MeasureType is not (MeasureType.BloodPressure or MeasureType.Medicine);
 
-	public bool ShowOptions => IsSupported && Options.Count > 0;
+	public bool IsList => Item.MeasureType == MeasureType.List;
+
+	public bool ShowOptions => IsSupported && Options.Count > 0 && !IsList;
+
+	public bool ShowListOptions => IsSupported && IsList;
 
 	public bool ShowNumber => IsSupported && Item.MeasureType == MeasureType.Number;
 
 	public bool ShowText => IsSupported && Item.MeasureType == MeasureType.Text;
 
+	public bool ShowPeriods => IsSupported && Periods.Count > 0;
+
 	public bool ShowNotYet => !IsSupported;
+
+	// --- Periyot ---
+
+	/// <summary>Sabah/öğle/akşam; yalnızca periyotlu kalemde dolu.</summary>
+	public IReadOnlyList<ValueOption> Periods { get; }
+
+	[ObservableProperty]
+	public partial DayPeriod? SelectedPeriod { get; set; }
+
+	partial void OnSelectedPeriodChanged(DayPeriod? value)
+	{
+		foreach (var option in Periods)
+			option.IsSelected = value is { } p && option.Value == (int)p;
+
+		// Periyot değişince o periyodun bugünkü kaydı gösterilir; yoksa kart boşalır.
+		var entry = _todayEntries.LastOrDefault(e => e.Period == value);
+		if (entry is null)
+		{
+			_saved = null;
+			ClearInput();
+		}
+		else
+			ShowSaved(entry);
+		_changed();
+	}
+
+	private void SelectPeriod(ValueOption option) => SelectedPeriod = (DayPeriod)(int)option.Value;
 
 	// --- Girilen değer ---
 
+	/// <summary>Emoji, puan, var/yok ya da liste seçenekleri (liste seçeneğinde Value, seçenek numarasıdır).</summary>
 	public IReadOnlyList<ValueOption> Options { get; }
 
 	[ObservableProperty]
@@ -88,6 +129,8 @@ public partial class ItemCardViewModel : ObservableObject
 
 	partial void OnSelectedValueChanged(double? value)
 	{
+		if (IsList)
+			return;
 		foreach (var option in Options)
 			option.IsSelected = option.Value == value;
 		_changed();
@@ -97,9 +140,15 @@ public partial class ItemCardViewModel : ObservableObject
 
 	partial void OnTextValueChanged(string value) => _changed();
 
-	[RelayCommand]
 	private void Select(ValueOption option)
 	{
+		if (IsList)
+		{
+			SelectListOption(option);
+			_changed();
+			return;
+		}
+
 		// Seçili değere yeniden basınca seçim kalkar; kayıtlı değer ise yalnızca başka bir değerle değiştirilir.
 		if (SelectedValue == option.Value)
 		{
@@ -109,6 +158,27 @@ public partial class ItemCardViewModel : ObservableObject
 		}
 		SelectedValue = option.Value;
 	}
+
+	private void SelectListOption(ValueOption option)
+	{
+		if (Item.MultiSelect)
+		{
+			option.IsSelected = !option.IsSelected;
+			return;
+		}
+
+		if (option.IsSelected)
+		{
+			if (_saved is null)
+				option.IsSelected = false;
+			return;
+		}
+		foreach (var other in Options)
+			other.IsSelected = other == option;
+	}
+
+	private List<int> SelectedListIds() =>
+		Options.Where(o => o.IsSelected).Select(o => (int)o.Value).ToList();
 
 	/// <summary>Kaydedilmemiş bir değer var mı (boş değil ve kayıtlı değerden farklı).</summary>
 	public bool HasChange
@@ -130,6 +200,11 @@ public partial class ItemCardViewModel : ObservableObject
 					var trimmed = TextValue.Trim();
 					return trimmed.Length > 0 && trimmed != _saved?.TextValue;
 
+				case MeasureType.List:
+					var ids = SelectedListIds();
+					return ids.Count > 0
+						&& (_saved is null || !ids.ToHashSet().SetEquals(EntryService.ParseListValue(_saved.TextValue)));
+
 				default:
 					return SelectedValue is not null && SelectedValue != _saved?.NumberValue;
 			}
@@ -140,8 +215,8 @@ public partial class ItemCardViewModel : ObservableObject
 	public Entry BuildEntry()
 	{
 		var entry = _saved is null
-			? new Entry { TrackItemId = Item.Id }
-			: new Entry { Id = _saved.Id, TrackItemId = _saved.TrackItemId, Date = _saved.Date, Timestamp = _saved.Timestamp };
+			? new Entry { TrackItemId = Item.Id, Period = SelectedPeriod }
+			: new Entry { Id = _saved.Id, TrackItemId = _saved.TrackItemId, Date = _saved.Date, Timestamp = _saved.Timestamp, Period = _saved.Period };
 
 		switch (Item.MeasureType)
 		{
@@ -153,6 +228,9 @@ public partial class ItemCardViewModel : ObservableObject
 			case MeasureType.Text:
 				entry.TextValue = TextValue;
 				break;
+			case MeasureType.List:
+				entry.TextValue = EntryService.FormatListValue(SelectedListIds());
+				break;
 			default:
 				entry.NumberValue = SelectedValue;
 				break;
@@ -163,24 +241,51 @@ public partial class ItemCardViewModel : ObservableObject
 	/// <summary>Kayıt başarıyla yazıldıktan sonra kartı yeni duruma getirir.</summary>
 	public void MarkSaved(Entry entry)
 	{
-		if (Item.Frequency == Frequency.OncePerDay)
+		if (Item.Frequency == Frequency.Event)
 		{
-			ShowSaved(entry);
-			_changed();
+			ClearInput();
 			return;
 		}
 
-		SelectedValue = null;
-		NumberText = "";
-		TextValue = "";
+		_todayEntries.RemoveAll(e => e.Id == entry.Id);
+		_todayEntries.Add(entry);
+		ShowSaved(entry);
+		_changed();
 	}
 
 	private void ShowSaved(Entry entry)
 	{
 		_saved = entry;
-		SelectedValue = Options.Count > 0 ? entry.NumberValue : null;
+		SelectedValue = Options.Count > 0 && !IsList ? entry.NumberValue : null;
 		NumberText = entry.NumberValue is { } n && Item.MeasureType == MeasureType.Number ? n.ToString(Turkish) : "";
-		TextValue = entry.TextValue ?? "";
+		TextValue = Item.MeasureType == MeasureType.Text ? entry.TextValue ?? "" : "";
+		if (IsList)
+		{
+			var ids = EntryService.ParseListValue(entry.TextValue);
+			foreach (var option in Options)
+				option.IsSelected = ids.Contains((int)option.Value);
+		}
+	}
+
+	private void ClearInput()
+	{
+		SelectedValue = null;
+		NumberText = "";
+		TextValue = "";
+		if (IsList)
+			foreach (var option in Options)
+				option.IsSelected = false;
+	}
+
+	/// <summary>Aktif seçenekler; bugünkü bir kayıtta seçili olan pasif seçenek de gösterilir.</summary>
+	private static List<ValueOption> ListChoices(IReadOnlyList<ListOption> options, IReadOnlyList<Entry> todayEntries, Action<ValueOption> onTap)
+	{
+		var used = todayEntries.SelectMany(e => EntryService.ParseListValue(e.TextValue)).ToHashSet();
+		return options
+			.Where(o => o.IsActive || used.Contains(o.Id))
+			.OrderBy(o => o.SortOrder)
+			.Select(o => new ValueOption(o.Id, o.Text, 15, onTap))
+			.ToList();
 	}
 
 	/// <summary>Hem "7,5" hem "7.5" kabul edilir; binlik ayırıcı yoktur.</summary>
@@ -189,8 +294,8 @@ public partial class ItemCardViewModel : ObservableObject
 		&& double.IsFinite(number);
 }
 
-/// <summary>Kartta basılabilen tek değer (emoji, puan ya da var/yok). Seçili değerin rengi değer anlamı taşımaz.</summary>
-public partial class ValueOption(double value, string label, double fontSize) : ObservableObject
+/// <summary>Kartta basılabilen tek değer (emoji, puan, var/yok, liste seçeneği ya da periyot). Seçili değerin rengi değer anlamı taşımaz.</summary>
+public partial class ValueOption(double value, string label, double fontSize, Action<ValueOption> onTap) : ObservableObject
 {
 	public double Value { get; } = value;
 
@@ -200,4 +305,7 @@ public partial class ValueOption(double value, string label, double fontSize) : 
 
 	[ObservableProperty]
 	public partial bool IsSelected { get; set; }
+
+	[RelayCommand]
+	private void Tap() => onTap(this);
 }

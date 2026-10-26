@@ -38,7 +38,10 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 			// Not kalemi Faz 5'te ana ekranın altındaki not alanına bağlanacak; kart olarak gösterilmez.
 			if (item.IsBuiltIn && item.Name == BuiltInNames.Note)
 				continue;
-			Cards.Add(new ItemCardViewModel(item, todayEntries[item.Id].ToList(), RefreshHasChanges));
+			var options = item.MeasureType == MeasureType.List
+				? await items.GetOptionsAsync(item.Id, includeInactive: true)
+				: [];
+			Cards.Add(new ItemCardViewModel(item, todayEntries[item.Id].ToList(), options, RefreshHasChanges));
 		}
 		RefreshHasChanges();
 	}
