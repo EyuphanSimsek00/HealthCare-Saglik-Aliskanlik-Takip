@@ -20,6 +20,7 @@ public static class DisplayNames
         MeasureType.Text => "Yazı",
         MeasureType.BloodPressure => "Tansiyon",
         MeasureType.Medicine => "İlaç",
+        MeasureType.Duration => "Süre",
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 

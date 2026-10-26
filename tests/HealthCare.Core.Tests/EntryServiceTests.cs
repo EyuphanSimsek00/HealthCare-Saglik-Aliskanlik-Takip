@@ -240,6 +240,24 @@ public class EntryServiceTests : DatabaseTestBase
         Assert.Null(entry.Period);
     }
 
+    [Theory]
+    [InlineData(-0.5)]
+    [InlineData(24.5)]
+    public async Task Add_DurationOutOfRange_Throws(double hours)
+    {
+        var sleep = await BuiltIn("Uyku");
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _entries.AddEntryAsync(new Entry { TrackItemId = sleep.Id, NumberValue = hours }));
+    }
+
+    [Fact]
+    public async Task Add_Duration_StoresHours()
+    {
+        var sleep = await BuiltIn("Uyku");
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = sleep.Id, NumberValue = 6.75 });
+        Assert.Equal(6.75, (await Db.Connection.GetAsync<Entry>(entry.Id)).NumberValue);
+    }
+
     // --- Tekrar engeli ---
 
     [Fact]

@@ -131,6 +131,12 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
                 OnlyNumber(entry);
                 break;
 
+            case MeasureType.Duration:
+                if (entry.NumberValue is not { } d || !double.IsFinite(d) || d < 0 || d > 24)
+                    throw new RuleViolationException("Süre 0 ile 24 saat arasında olmalıdır.");
+                OnlyNumber(entry);
+                break;
+
             case MeasureType.BloodPressure:
                 if (entry.NumberValue is not { } high || entry.Number2Value is not { } low
                     || !double.IsFinite(high) || !double.IsFinite(low) || high <= 0 || low <= 0)

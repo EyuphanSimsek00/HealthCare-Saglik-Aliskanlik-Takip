@@ -20,6 +20,7 @@ public static class EntryText
         MeasureType.Medicine => entry.NumberValue == 1 ? "Alındı" : "Alınmadı",
         MeasureType.Number => WithUnit(entry.NumberValue?.ToString(Turkish) ?? "", item.Unit),
         MeasureType.BloodPressure => WithUnit($"{entry.NumberValue?.ToString(Turkish)}/{entry.Number2Value?.ToString(Turkish)}", item.Unit),
+        MeasureType.Duration => entry.NumberValue is { } hours ? Duration(hours) : "",
         MeasureType.Text => entry.TextValue ?? "",
         MeasureType.List => string.Join(", ", EntryService.ParseListValue(entry.TextValue)
             .Select(id => options.FirstOrDefault(o => o.Id == id)?.Text)
@@ -30,6 +31,19 @@ public static class EntryText
     /// <summary>Kalemin adı; periyotlu kayıtta periyot da eklenir (ör. "Kahve · Öğle").</summary>
     public static string Title(TrackItem item, Entry entry) =>
         entry.Period is { } period ? $"{item.Name} · {DisplayNames.Of(period)}" : item.Name;
+
+    /// <summary>Saat cinsinden süre: "7 sa 30 dk", "8 sa", "45 dk", "0 dk".</summary>
+    public static string Duration(double hours)
+    {
+        var total = (int)Math.Round(hours * 60);
+        var (h, m) = (total / 60, total % 60);
+        return (h, m) switch
+        {
+            (0, _) => $"{m} dk",
+            (_, 0) => $"{h} sa",
+            _ => $"{h} sa {m} dk",
+        };
+    }
 
     private static string WithUnit(string value, string? unit) =>
         string.IsNullOrEmpty(unit) ? value : $"{value} {unit}";

@@ -39,6 +39,15 @@ public class EntryTextTests
     public void BloodPressure_ShowsBothValues() =>
         Assert.Equal("120/80 mmHg", ValueOf(MeasureType.BloodPressure, new Entry { NumberValue = 120, Number2Value = 80 }, "mmHg"));
 
+    [Theory]
+    [InlineData(7.5, "7 sa 30 dk")]
+    [InlineData(8, "8 sa")]
+    [InlineData(0.75, "45 dk")]
+    [InlineData(0, "0 dk")]
+    [InlineData(6.0833333, "6 sa 5 dk")]
+    public void Duration_ShowsHoursAndMinutes(double hours, string expected) =>
+        Assert.Equal(expected, ValueOf(MeasureType.Duration, new Entry { NumberValue = hours }));
+
     [Fact]
     public void Text_ShowsText() =>
         Assert.Equal("Yürüyüş", ValueOf(MeasureType.Text, new Entry { TextValue = "Yürüyüş" }));

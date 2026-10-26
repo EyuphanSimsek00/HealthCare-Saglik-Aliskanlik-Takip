@@ -89,7 +89,8 @@ public class TrackItemServiceTests : DatabaseTestBase
     {
         Assert.DoesNotContain(MeasureType.BloodPressure, TrackItemService.AllowedTypes(Area.Daily));
         Assert.DoesNotContain(MeasureType.Medicine, TrackItemService.AllowedTypes(Area.Daily));
-        Assert.Equal(6, TrackItemService.AllowedTypes(Area.Daily).Count);
+        Assert.Contains(MeasureType.Duration, TrackItemService.AllowedTypes(Area.Daily));
+        Assert.Equal(7, TrackItemService.AllowedTypes(Area.Daily).Count);
         Assert.Equal(Enum.GetValues<MeasureType>().Length, TrackItemService.AllowedTypes(Area.Health).Count);
     }
 

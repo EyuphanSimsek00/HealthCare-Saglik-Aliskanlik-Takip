@@ -19,8 +19,27 @@ public class DatabaseTests : DatabaseTestBase
         });
         Assert.Equal((MeasureType.Emoji, Frequency.Event), (items[0].MeasureType, items[0].Frequency));
         Assert.Equal((MeasureType.Score, Frequency.Event), (items[1].MeasureType, items[1].Frequency));
-        Assert.Equal((MeasureType.Number, Frequency.OncePerDay, "saat"), (items[2].MeasureType, items[2].Frequency, items[2].Unit));
+        Assert.Equal((MeasureType.Duration, Frequency.OncePerDay, (string?)null), (items[2].MeasureType, items[2].Frequency, items[2].Unit));
         Assert.Equal((MeasureType.Text, Frequency.Event), (items[3].MeasureType, items[3].Frequency));
+    }
+
+    [Fact]
+    public async Task Init_UpgradesOldNumberSleepToDuration_KeepingEntries()
+    {
+        // 2026-10-26 öncesi veri tabanı: Uyku Sayı (saat) tipindeydi.
+        var sleep = (await Db.Connection.Table<TrackItem>().ToListAsync()).Single(i => i.Name == "Uyku");
+        sleep.MeasureType = MeasureType.Number;
+        sleep.Unit = "saat";
+        await Db.Connection.UpdateAsync(sleep);
+        await Db.Connection.InsertAsync(new Entry { TrackItemId = sleep.Id, Date = Clock.Now.Date, Timestamp = Clock.Now, NumberValue = 7.5 });
+
+        var reopened = new HealthCareDatabase(DatabasePath, Clock);
+        await reopened.InitAsync();
+
+        var upgraded = await reopened.Connection.GetAsync<TrackItem>(sleep.Id);
+        Assert.Equal((MeasureType.Duration, (string?)null), (upgraded.MeasureType, upgraded.Unit));
+        Assert.Equal(7.5, (await reopened.Connection.Table<Entry>().FirstAsync()).NumberValue);
+        await reopened.CloseAsync();
     }
 
     [Fact]

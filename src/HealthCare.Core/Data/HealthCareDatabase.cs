@@ -30,7 +30,17 @@ public class HealthCareDatabase
 
         if (await Connection.Table<TrackItem>().CountAsync() == 0)
             await SeedAsync();
+        await UpgradeAsync();
     }
+
+    /// <summary>
+    /// Eski veri tabanlarını günceller. 2026-10-26: hazır Uyku kalemi Sayı (saat) iken Süre tipine geçti;
+    /// kayıtlar zaten saat cinsinden olduğu için değişmez.
+    /// </summary>
+    private Task UpgradeAsync() =>
+        Connection.ExecuteAsync(
+            "UPDATE TrackItem SET MeasureType = ?, Unit = NULL WHERE IsBuiltIn = 1 AND Name = ? AND MeasureType = ?",
+            (int)MeasureType.Duration, "Uyku", (int)MeasureType.Number);
 
     private async Task SeedAsync()
     {
@@ -39,7 +49,7 @@ public class HealthCareDatabase
         {
             BuiltIn("Ruh hali", MeasureType.Emoji, Frequency.Event, null, 0),
             BuiltIn("Enerji", MeasureType.Score, Frequency.Event, null, 1),
-            BuiltIn("Uyku", MeasureType.Number, Frequency.OncePerDay, "saat", 2),
+            BuiltIn("Uyku", MeasureType.Duration, Frequency.OncePerDay, null, 2),
             BuiltIn(BuiltInNames.Note, MeasureType.Text, Frequency.Event, null, 3),
         };
 

@@ -49,6 +49,8 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
 
         if (item.MeasureType == MeasureType.BloodPressure)
             item.Unit = BloodPressureUnit;
+        if (item.MeasureType == MeasureType.Duration)
+            item.Unit = null;
         if (item.MeasureType != MeasureType.List)
             item.MultiSelect = false;
         if (item.MeasureType != MeasureType.Medicine)

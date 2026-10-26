@@ -20,6 +20,7 @@ public enum MeasureType
     Text = 5,          // Yazı (Not dahil)    -> TextValue
     BloodPressure = 6, // Tansiyon            -> NumberValue (büyük), Number2Value (küçük)
     Medicine = 7,      // İlaç alındı 1/0     -> NumberValue (ad ve doz kalemde)
+    Duration = 8,      // Süre (saat cinsinden, ör. 7,5) -> NumberValue
 }
 
 /// <summary>Kaydın ne sıklıkla girildiği.</summary>
