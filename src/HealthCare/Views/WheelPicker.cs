@@ -21,6 +21,7 @@ public class WheelPicker : ContentView
 	private readonly CollectionView _list;
 	private bool _fromScroll;
 	private bool _positioning;
+	private bool _userDragging;
 	private int _target;
 	private int _positionAttempt;
 
@@ -51,6 +52,21 @@ public class WheelPicker : ContentView
 			}),
 		};
 		_list.Scrolled += OnScrolled;
+#if ANDROID
+		// Değer yalnızca kullanıcı parmağıyla sürüklediğinde değişir; yerleşimden ya da programla konumlamadan gelen
+		// kaydırma olayları seçimi etkilemez. Sürükleme sonrası savrulma (settling) bitene kadar seçim izlenir.
+		_list.HandlerChanged += (_, _) =>
+		{
+			if (_list.Handler?.PlatformView is AndroidX.RecyclerView.Widget.RecyclerView recycler)
+				recycler.AddOnScrollListener(new DragListener(dragging =>
+				{
+					if (dragging)
+						_userDragging = true;
+					else
+						Dispatcher.Dispatch(() => _userDragging = false);
+				}));
+		};
+#endif
 		_list.Loaded += (_, _) => PositionAtSelected();
 		// Gizli kurulup sonradan açılan tekerlekte (ör. "Değiştir") yerleşim sırasında gelen kaydırma olayları seçim sayılmasın:
 		// görünür boyuta gelince yeniden konumlanır.
@@ -134,6 +150,10 @@ public class WheelPicker : ContentView
 	{
 		if (Items is not { Count: > 0 } items)
 			return;
+#if ANDROID
+		if (!_userDragging)
+			return;
+#endif
 		if (_positioning)
 		{
 			// Programla konumlanırken (eski konumlara ait olanlar dahil) gelen olaylar seçimi değiştirmez.
@@ -148,4 +168,18 @@ public class WheelPicker : ContentView
 		SelectedIndex = index;
 		_fromScroll = false;
 	}
+
+#if ANDROID
+	/// <summary>Kullanıcı sürüklemeye başlayınca true, kaydırma tamamen durunca false bildirir.</summary>
+	private sealed class DragListener(Action<bool> onChanged) : AndroidX.RecyclerView.Widget.RecyclerView.OnScrollListener
+	{
+		public override void OnScrollStateChanged(AndroidX.RecyclerView.Widget.RecyclerView recyclerView, int newState)
+		{
+			if (newState == AndroidX.RecyclerView.Widget.RecyclerView.ScrollStateDragging)
+				onChanged(true);
+			else if (newState == AndroidX.RecyclerView.Widget.RecyclerView.ScrollStateIdle)
+				onChanged(false);
+		}
+	}
+#endif
 }

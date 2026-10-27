@@ -5,6 +5,7 @@ using HealthCare.Core.Data;
 using HealthCare.Core.Models;
 using HealthCare.Core.Services;
 using HealthCare.Pages;
+using HealthCare.Services;
 
 namespace HealthCare.ViewModels;
 
@@ -12,8 +13,21 @@ namespace HealthCare.ViewModels;
 /// Ayarlar, kalemler: alan başına aktif ve pasif kalemler; pasife çekme (Not hariç) ve yeniden aktif etme.
 /// Kalemler silinmez; pasif kalemin eski kayıtları geçmişte kalır.
 /// </summary>
-public partial class SettingsViewModel(HealthCareDatabase database, TrackItemService items) : ObservableObject
+public partial class SettingsViewModel(HealthCareDatabase database, TrackItemService items, AppSettings settings) : ObservableObject
 {
+	/// <summary>"Kaydettikten sonra en üste dön" (varsayılan kapalı).</summary>
+	public bool ScrollToTopAfterSave
+	{
+		get => settings.ScrollToTopAfterSave;
+		set
+		{
+			if (settings.ScrollToTopAfterSave == value)
+				return;
+			settings.ScrollToTopAfterSave = value;
+			OnPropertyChanged();
+		}
+	}
+
 	public ObservableCollection<SettingsAreaViewModel> Areas { get; } = [];
 
 	public async Task LoadAsync()
@@ -25,7 +39,11 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 			var all = await items.GetAllItemsAsync(area);
 			var activeCount = all.Count(i => i.IsActive);
 			var header = $"{DisplayNames.Of(area)} ({activeCount}/{TrackItemService.MaxActiveItemsPerArea})";
-			Areas.Add(new SettingsAreaViewModel(header, all.Select(i => new SettingsItemViewModel(i)).ToList()));
+			Areas.Add(new SettingsAreaViewModel(header, all.Select(i => new SettingsItemViewModel(i)
+			{
+				CanMoveUp = i.IsActive && all.FindIndex(x => x.Id == i.Id) > 0,
+				CanMoveDown = i.IsActive && all.FindIndex(x => x.Id == i.Id) < activeCount - 1,
+			}).ToList()));
 		}
 	}
 
@@ -44,6 +62,12 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 	[RelayCommand]
 	private Task EditAsync(SettingsItemViewModel row) =>
 		Shell.Current.GoToAsync($"{nameof(EditItemPage)}?id={row.Item.Id}");
+
+	[RelayCommand]
+	private Task MoveUpAsync(SettingsItemViewModel row) => RunAsync(() => items.MoveItemAsync(row.Item.Id, up: true), "Taşınamadı");
+
+	[RelayCommand]
+	private Task MoveDownAsync(SettingsItemViewModel row) => RunAsync(() => items.MoveItemAsync(row.Item.Id, up: false), "Taşınamadı");
 
 	[RelayCommand]
 	private Task ReactivateAsync(SettingsItemViewModel row) =>
@@ -85,6 +109,13 @@ public class SettingsItemViewModel(TrackItem item)
 	public bool CanDeactivate => Item.IsActive && !IsNote;
 
 	public bool CanReactivate => !Item.IsActive;
+
+	/// <summary>Ana ekrandaki sırayı değiştiren oklar (yalnızca aktif kalemlerde; uçlarda pasif).</summary>
+	public bool CanMoveUp { get; init; }
+
+	public bool CanMoveDown { get; init; }
+
+	public bool ShowMoveButtons => Item.IsActive;
 
 	/// <summary>Not kalemi pasife çekilemez; satırda kısa bir açıklama görünür.</summary>
 	public bool ShowNoteHint => IsNote;

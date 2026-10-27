@@ -8,8 +8,36 @@
                     x:DataType="vm:SettingsViewModel"
                     Title="Ayarlar">
 
+    <pages:TopLevelPage.Resources>
+        <!-- Sıra oku: uçtaki (kullanılamayan) ok soluk görünür. -->
+        <Style x:Key="ArrowButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="TextColor" Value="{StaticResource PrimaryStrong}" />
+            <Style.Triggers>
+                <Trigger TargetType="Button" Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.2" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </pages:TopLevelPage.Resources>
+
     <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="12" BindableLayout.ItemsSource="{Binding Areas}">
+        <VerticalStackLayout Padding="20" Spacing="12">
+
+        <!-- Görünüm: detay ayarları -->
+        <Label Text="Görünüm" Style="{StaticResource SectionHeader}" />
+        <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                    <Label Text="Kaydettikten sonra en üste dön" Style="{StaticResource CardTitle}" FontSize="16" />
+                    <Label Text="Kapalıyken ana ekran kaydettikten sonra olduğu yerde kalır." Style="{StaticResource CardDetail}" />
+                </VerticalStackLayout>
+                <Switch Grid.Column="1" IsToggled="{Binding ScrollToTopAfterSave}" VerticalOptions="Center" />
+            </Grid>
+        </Border>
+        <Label Text="Kalemlerin ana ekrandaki sırasını ▲ ▼ oklarıyla değiştirebilirsin." Style="{StaticResource CardDetail}" />
+
+        <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Areas}">
             <BindableLayout.ItemTemplate>
                 <DataTemplate x:DataType="vm:SettingsAreaViewModel">
                     <VerticalStackLayout Spacing="8" Margin="0,0,0,12">
@@ -20,14 +48,25 @@
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SettingsItemViewModel">
                                     <Border Style="{StaticResource Card}">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                            <!-- Sıra okları (yalnızca aktif kalemlerde) -->
+                                            <VerticalStackLayout IsVisible="{Binding ShowMoveButtons}" VerticalOptions="Center" Margin="-8,0,0,0">
+                                                <Button Text="▲" IsEnabled="{Binding CanMoveUp}" Padding="8,0" HeightRequest="44" FontSize="22"
+                                                        Style="{StaticResource ArrowButton}" SemanticProperties.Description="Yukarı taşı"
+                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=MoveUpCommand, x:DataType=vm:SettingsViewModel}"
+                                                        CommandParameter="{Binding .}" />
+                                                <Button Text="▼" IsEnabled="{Binding CanMoveDown}" Padding="8,0" HeightRequest="44" FontSize="22"
+                                                        Style="{StaticResource ArrowButton}" SemanticProperties.Description="Aşağı taşı"
+                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=MoveDownCommand, x:DataType=vm:SettingsViewModel}"
+                                                        CommandParameter="{Binding .}" />
+                                            </VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                                                 <Label Text="{Binding Name}" Style="{StaticResource CardTitle}" />
                                                 <Label Text="{Binding Details}" Style="{StaticResource CardDetail}" />
                                                 <Label Text="Not alanına bağlı olduğu için pasife çekilemez." Style="{StaticResource CardDetail}"
                                                        IsVisible="{Binding ShowNoteHint}" />
                                             </VerticalStackLayout>
-                                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                            <VerticalStackLayout Grid.Column="2" VerticalOptions="Center">
                                                 <Button Text="Düzenle"
                                                         BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" HorizontalOptions="End"
                                                         Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=EditCommand, x:DataType=vm:SettingsViewModel}"
@@ -49,6 +88,7 @@
                     </VerticalStackLayout>
                 </DataTemplate>
             </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
         </VerticalStackLayout>
     </ScrollView>
 

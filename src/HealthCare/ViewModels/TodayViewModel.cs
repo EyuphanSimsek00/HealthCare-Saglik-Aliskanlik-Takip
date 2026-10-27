@@ -6,13 +6,17 @@ using HealthCare.Core.Data;
 using HealthCare.Core.Models;
 using HealthCare.Core.Services;
 using HealthCare.Pages;
+using HealthCare.Services;
 using Entry = HealthCare.Core.Models.Entry;
 
 namespace HealthCare.ViewModels;
 
 /// <summary>Ana ekran (günlük): bugünün tarihi, günlük alanındaki aktif kalemler ve değer girişi.</summary>
-public partial class TodayViewModel(HealthCareDatabase database, TrackItemService items, EntryService entries) : ObservableObject
+public partial class TodayViewModel(HealthCareDatabase database, TrackItemService items, EntryService entries, AppSettings settings) : ObservableObject
 {
+	/// <summary>Kaydettikten sonra "en üste dön" ayarı açıksa sayfa kaydırmayı başa alır.</summary>
+	public event Action? ScrollToTopRequested;
+
 	private static readonly CultureInfo Turkish = new("tr-TR");
 
 	public ObservableCollection<ItemCardViewModel> Cards { get; } = [];
@@ -94,7 +98,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 			return;
 		}
 
-		await RefreshFlowSummaryAsync(await entries.GetEntriesForDateAsync(DateTime.Now.Date));
+		await AfterSaveAsync();
 	}
 
 	private void RefreshHasChanges() => HasChanges = Cards.Any(c => c.HasChange);
@@ -128,7 +132,19 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 			}
 		}
 
-		await LoadAsync();
+		await AfterSaveAsync();
+	}
+
+	/// <summary>
+	/// Kayıttan sonra sayfa yeniden yüklenmez (kartlar yerinde güncellenir), böylece ekran olduğu yerde kalır;
+	/// ayar açıksa en üste dönülür.
+	/// </summary>
+	private async Task AfterSaveAsync()
+	{
+		RefreshHasChanges();
+		await RefreshFlowSummaryAsync(await entries.GetEntriesForDateAsync(DateTime.Now.Date));
+		if (settings.ScrollToTopAfterSave)
+			ScrollToTopRequested?.Invoke();
 	}
 
 	// --- Not alanı ---

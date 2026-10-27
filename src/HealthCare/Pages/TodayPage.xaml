@@ -9,7 +9,7 @@
              Shell.NavBarIsVisible="False"
              Title="Bugün">
 
-    <ScrollView>
+    <ScrollView x:Name="Scroller">
         <VerticalStackLayout Padding="20,24,20,20" Spacing="12">
 
             <!-- Başlık: tarih ve alan seçimi -->

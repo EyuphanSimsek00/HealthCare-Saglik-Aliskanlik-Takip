@@ -99,6 +99,21 @@ public class TrackItemServiceTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task MoveItem_UpAndDown_EdgesIgnored()
+    {
+        var daily = await _items.GetActiveItemsAsync(Area.Daily);
+        var sleep = daily.Single(i => i.Name == "Uyku");
+        var mood = daily.Single(i => i.Name == "Ruh hali");
+
+        await _items.MoveItemAsync(sleep.Id, up: true);
+        await _items.MoveItemAsync(mood.Id, up: true); // zaten en üstte
+        Assert.Equal(["Ruh hali", "Uyku", "Enerji", "Not"], (await _items.GetActiveItemsAsync(Area.Daily)).Select(i => i.Name));
+
+        await _items.MoveItemAsync(mood.Id, up: false);
+        Assert.Equal(["Uyku", "Ruh hali", "Enerji", "Not"], (await _items.GetActiveItemsAsync(Area.Daily)).Select(i => i.Name));
+    }
+
+    [Fact]
     public async Task DeactivateItem_Note_Throws()
     {
         var note = (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == "Not");

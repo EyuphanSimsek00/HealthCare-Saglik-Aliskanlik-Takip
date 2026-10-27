@@ -10,6 +10,7 @@ public partial class TodayPage : ContentPage
 	{
 		InitializeComponent();
 		BindingContext = _viewModel = viewModel;
+		_viewModel.ScrollToTopRequested += () => _ = Scroller.ScrollToAsync(0, 0, animated: true);
 	}
 
 	protected override async void OnAppearing()

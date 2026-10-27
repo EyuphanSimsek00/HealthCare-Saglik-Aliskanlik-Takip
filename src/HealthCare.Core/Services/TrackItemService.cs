@@ -116,6 +116,23 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
         await db.Connection.UpdateAsync(item);
     }
 
+    /// <summary>Aktif kalemi ana ekranda bir sıra yukarı (<paramref name="up"/> true) ya da aşağı taşır; uçtaysa bir şey yapmaz.</summary>
+    public async Task MoveItemAsync(int itemId, bool up)
+    {
+        var item = await GetItemAsync(itemId);
+        var active = await GetActiveItemsAsync(item.Area);
+        var index = active.FindIndex(i => i.Id == itemId);
+        var target = up ? index - 1 : index + 1;
+        if (index < 0 || target < 0 || target >= active.Count)
+            return;
+
+        // Sıra numaraları çakışmış olabilir (ör. yeniden aktif edilen kalem); önce 0..n-1 olarak yeniden numaralanır.
+        (active[index], active[target]) = (active[target], active[index]);
+        for (var i = 0; i < active.Count; i++)
+            active[i].SortOrder = i;
+        await db.Connection.UpdateAllAsync(active);
+    }
+
     /// <summary>
     /// Kalemi düzenler: ad, birim (yalnızca sayı) ve doz (yalnızca ilaç). Ölçüm tipi, alan ve sıklık değişmez
     /// (eski kayıtlar anlamını yitirmesin). Not kaleminin adı değişmez; aktif kalemde aynı alanda aynı ad olamaz.

@@ -353,6 +353,8 @@ public partial class ItemCardViewModel : ObservableObject
 	{
 		if (Item.Frequency == Frequency.Event)
 		{
+			_todayEntries.Add(entry);
+			OnPropertyChanged(nameof(Details));
 			ClearInput();
 			return;
 		}
