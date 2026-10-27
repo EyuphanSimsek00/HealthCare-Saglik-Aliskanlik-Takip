@@ -76,6 +76,9 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	private void RefreshHasChanges() => HasChanges = Cards.Any(c => c.HasChange);
 
 	[RelayCommand]
+	private void OpenMenu() => Shell.Current.FlyoutIsPresented = true;
+
+	[RelayCommand]
 	private Task AddItemAsync() => Shell.Current.GoToAsync(nameof(AddItemPage));
 
 	[RelayCommand(CanExecute = nameof(HasChanges))]

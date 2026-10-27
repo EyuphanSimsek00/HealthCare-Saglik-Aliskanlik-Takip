@@ -13,13 +13,18 @@
         <VerticalStackLayout Padding="20,24,20,20" Spacing="12">
 
             <!-- Başlık: tarih ve alan seçimi -->
-            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-                <VerticalStackLayout VerticalOptions="Center">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="-8,0,0,8">
+                <!-- Yan menü (üst çubuk gizli olduğu için menü düğmesi sayfanın başlığında) -->
+                <Button Text="☰" Command="{Binding OpenMenuCommand}" FontSize="24" Padding="8,0"
+                        BackgroundColor="Transparent" TextColor="{StaticResource TextPrimary}"
+                        VerticalOptions="Center" SemanticProperties.Description="Menüyü aç" />
+
+                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
                     <Label Text="Bugün" Style="{StaticResource CardDetail}" />
                     <Label Text="{Binding DateText}" FontFamily="MontserratSemibold" FontSize="22" />
                 </VerticalStackLayout>
 
-                <Border Grid.Column="1" StrokeThickness="0" StrokeShape="RoundRectangle 18"
+                <Border Grid.Column="2" StrokeThickness="0" StrokeShape="RoundRectangle 18"
                         BackgroundColor="{StaticResource PrimarySoft}" Padding="4" VerticalOptions="Center">
                     <HorizontalStackLayout Spacing="4">
                         <!-- Seçili alan -->

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<pages:TopLevelPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                    xmlns:pages="clr-namespace:HealthCare.Pages"
+                    x:Class="HealthCare.Pages.ItemHistoryPage"
+                    Title="Kalem geçmişi">
+
+    <VerticalStackLayout Padding="20">
+        <Border Style="{StaticResource Card}">
+            <Label Text="Bir kalemin bütün kayıtları burada görünecek (Faz 6, adım 3)." Style="{StaticResource CardDetail}" />
+        </Border>
+    </VerticalStackLayout>
+
+</pages:TopLevelPage>

@@ -1,14 +1,48 @@
 <?xml version="1.0" encoding="UTF-8" ?>
+<!-- Yan menü: Bugün, Geçmiş, Kalem geçmişi, Ayarlar. Alt sayfalar (kalem ekle, akış, notlar, kaydı düzelt) AppShell.xaml.cs'te rota olarak eklenir. -->
 <Shell
     x:Class="HealthCare.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:pages="clr-namespace:HealthCare.Pages"
-    Title="healthCare">
+    Title="healthCare"
+    FlyoutBehavior="Flyout"
+    FlyoutBackgroundColor="{StaticResource PageBackground}">
 
-    <ShellContent
-        Title="Bugün"
-        ContentTemplate="{DataTemplate pages:TodayPage}"
-        Route="TodayPage" />
+    <Shell.FlyoutHeader>
+        <VerticalStackLayout Padding="24,40,24,16">
+            <Label Text="healthCare" FontFamily="MontserratSemibold" FontSize="22" TextColor="{StaticResource PrimaryStrong}" />
+        </VerticalStackLayout>
+    </Shell.FlyoutHeader>
+
+    <!-- Menü maddesi: seçili madde yumuşak yeşil zeminle gösterilir. -->
+    <Shell.ItemTemplate>
+        <DataTemplate x:DataType="BaseShellItem">
+            <Grid Padding="24,14" Margin="12,2">
+                <VisualStateManager.VisualStateGroups>
+                    <VisualStateGroupList>
+                        <VisualStateGroup x:Name="CommonStates">
+                            <VisualState x:Name="Normal">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="Transparent" />
+                                </VisualState.Setters>
+                            </VisualState>
+                            <VisualState x:Name="Selected">
+                                <VisualState.Setters>
+                                    <Setter Property="BackgroundColor" Value="{StaticResource PrimarySoft}" />
+                                </VisualState.Setters>
+                            </VisualState>
+                        </VisualStateGroup>
+                    </VisualStateGroupList>
+                </VisualStateManager.VisualStateGroups>
+                <Label Text="{Binding Title}" FontFamily="MontserratSemibold" FontSize="17" TextColor="{StaticResource TextPrimary}" />
+            </Grid>
+        </DataTemplate>
+    </Shell.ItemTemplate>
+
+    <ShellContent Title="Bugün" ContentTemplate="{DataTemplate pages:TodayPage}" Route="TodayPage" />
+    <ShellContent Title="Geçmiş" ContentTemplate="{DataTemplate pages:HistoryPage}" Route="HistoryPage" />
+    <ShellContent Title="Kalem geçmişi" ContentTemplate="{DataTemplate pages:ItemHistoryPage}" Route="ItemHistoryPage" />
+    <ShellContent Title="Ayarlar" ContentTemplate="{DataTemplate pages:SettingsPage}" Route="SettingsPage" />
 
 </Shell>
