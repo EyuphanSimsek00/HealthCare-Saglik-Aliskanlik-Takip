@@ -51,10 +51,28 @@
             <Label Grid.Column="1" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
         </Grid>
 
-        <!-- Süre: saat + dakika tekerleği (dakika 5'er) -->
-        <views:HourMinuteWheel IsVisible="{Binding ShowDuration}" IsDuration="True" MaxHours="24"
-                               MinuteStep="{Binding DurationMinuteStep}"
-                               Hours="{Binding DurationHours}" Minutes="{Binding DurationMinutes}" Margin="0,6,0,0" />
+        <!-- Süre: değer yokken tekerlek açık; seçilip onaylanınca kapanır ve yazı olarak görünür (dakika 5'er). -->
+        <VerticalStackLayout IsVisible="{Binding ShowDuration}" Spacing="4" Margin="0,6,0,0">
+            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowDurationText}">
+                <Label Text="{Binding DurationText}" FontFamily="MontserratSemibold" FontSize="22" VerticalOptions="Center">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding EditDurationCommand}" />
+                    </Label.GestureRecognizers>
+                </Label>
+                <Button Grid.Column="1" Text="Değiştir" Command="{Binding EditDurationCommand}"
+                        BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" />
+            </Grid>
+
+            <VerticalStackLayout IsVisible="{Binding ShowDurationPicker}" Spacing="4">
+                <views:HourMinuteWheel IsDuration="True" MaxHours="24" MinuteStep="{Binding DurationMinuteStep}"
+                                       Hours="{Binding DurationHours}" Minutes="{Binding DurationMinutes}" />
+                <HorizontalStackLayout Spacing="12">
+                    <Button Text="Onayla" Command="{Binding ConfirmDurationCommand}" IsVisible="{Binding CanConfirmDuration}" Padding="24,0" />
+                    <Button Text="Vazgeç" Command="{Binding CancelDurationCommand}" IsVisible="{Binding CanCancelDuration}"
+                            BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" />
+                </HorizontalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
 
         <!-- Yazı -->
         <Editor Text="{Binding TextValue}" Placeholder="Yazın" AutoSize="TextChanges" MaxLength="{Binding TextMaxLength}"

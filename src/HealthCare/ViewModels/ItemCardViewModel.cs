@@ -158,14 +158,42 @@ public partial class ItemCardViewModel : ObservableObject
 	public int DurationMinuteStep => 5;
 
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(DurationText))]
 	public partial int DurationHours { get; set; }
 
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(DurationText))]
 	public partial int DurationMinutes { get; set; }
 
 	/// <summary>Tekerlek her zaman bir değer gösterdiği için yalnızca kullanıcı oynattıysa değişiklik sayılır.</summary>
-	private bool _durationTouched;
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(CanConfirmDuration))]
+	private partial bool DurationTouched { get; set; }
+
 	private bool _settingDuration;
+
+	/// <summary>
+	/// Doluysa "Onayla" kaydı hemen yazar (ana ekran); boşsa yalnızca tekerleği kapatır ve kayıt sayfanın
+	/// kendi Kaydet'iyle yapılır (Kaydı düzelt).
+	/// </summary>
+	public Func<ItemCardViewModel, Task>? SaveNow { get; init; }
+
+	/// <summary>Seçim tekerleği açık mı. Değer yoksa açık; değer seçilip onaylanınca kapanır, yazısı görünür.</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(ShowDurationPicker), nameof(ShowDurationText), nameof(CanConfirmDuration))]
+	public partial bool IsDurationPickerOpen { get; set; } = true;
+
+	public bool ShowDurationPicker => ShowDuration && IsDurationPickerOpen;
+
+	public bool ShowDurationText => ShowDuration && !IsDurationPickerOpen;
+
+	/// <summary>"Onayla" yalnızca tekerlek oynatıldıysa görünür.</summary>
+	public bool CanConfirmDuration => IsDurationPickerOpen && DurationTouched;
+
+	/// <summary>Kayıtlı değer varken tekerlek yeniden açıldıysa "Vazgeç" ile değişmeden kapanır.</summary>
+	public bool CanCancelDuration => _saved?.NumberValue is not null;
+
+	public string DurationText => EntryText.Duration(DurationHours + DurationMinutes / 60.0);
 
 	partial void OnDurationHoursChanged(int value) => OnDurationChanged();
 
@@ -175,7 +203,7 @@ public partial class ItemCardViewModel : ObservableObject
 	{
 		if (_settingDuration)
 			return;
-		_durationTouched = true;
+		DurationTouched = true;
 		_changed();
 	}
 
@@ -185,7 +213,33 @@ public partial class ItemCardViewModel : ObservableObject
 		DurationHours = hours;
 		DurationMinutes = minutes;
 		_settingDuration = false;
-		_durationTouched = false;
+		DurationTouched = false;
+	}
+
+	[RelayCommand]
+	private void EditDuration() => IsDurationPickerOpen = true;
+
+	[RelayCommand]
+	private async Task ConfirmDurationAsync()
+	{
+		if (SaveNow is null)
+		{
+			IsDurationPickerOpen = false;
+			return;
+		}
+		await SaveNow(this);
+	}
+
+	[RelayCommand]
+	private void CancelDuration()
+	{
+		if (_saved?.NumberValue is { } hours)
+		{
+			var total = (int)Math.Round(hours * 60);
+			SetDuration(total / 60, total % 60);
+		}
+		IsDurationPickerOpen = false;
+		_changed();
 	}
 
 	private void Select(ValueOption option)
@@ -254,7 +308,8 @@ public partial class ItemCardViewModel : ObservableObject
 						&& (_saved is null || !ids.ToHashSet().SetEquals(EntryService.ParseListValue(_saved.TextValue)));
 
 				case MeasureType.Duration:
-					return _durationTouched
+					// Ana ekranda süre "Onayla" ile ayrı kaydedilir; genel Kaydet'e katılmaz.
+					return SaveNow is null && DurationTouched
 						&& (_saved?.NumberValue is not { } savedHours || Math.Round(savedHours * 60) != DurationHours * 60 + DurationMinutes);
 
 				default:
@@ -324,11 +379,14 @@ public partial class ItemCardViewModel : ObservableObject
 		{
 			var total = (int)Math.Round(hours * 60);
 			SetDuration(total / 60, total % 60);
+			IsDurationPickerOpen = false;
 		}
+		OnPropertyChanged(nameof(CanCancelDuration));
 	}
 
 	private void ClearInput()
 	{
+		IsDurationPickerOpen = true;
 		SelectedValue = null;
 		NumberText = "";
 		TextValue = "";

@@ -52,6 +52,13 @@ public class WheelPicker : ContentView
 		};
 		_list.Scrolled += OnScrolled;
 		_list.Loaded += (_, _) => PositionAtSelected();
+		// Gizli kurulup sonradan açılan tekerlekte (ör. "Değiştir") yerleşim sırasında gelen kaydırma olayları seçim sayılmasın:
+		// görünür boyuta gelince yeniden konumlanır.
+		_list.SizeChanged += (_, _) =>
+		{
+			if (_list.Height > 0)
+				PositionAtSelected();
+		};
 
 		var band = new Border
 		{

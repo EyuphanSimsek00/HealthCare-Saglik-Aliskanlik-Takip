@@ -26,10 +26,24 @@ public partial class EditEntryViewModel(HealthCareDatabase database, TrackItemSe
 
 	/// <summary>Saat tekerleğinin saati ve dakikası.</summary>
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(TimeText))]
 	public partial int Hours { get; set; }
 
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(TimeText))]
 	public partial int Minutes { get; set; }
+
+	public string TimeText => $"{Hours:00}:{Minutes:00}";
+
+	/// <summary>Saat yazı olarak durur; "Değiştir" ile tekerlek açılır, "Onayla" ile kapanır (kayıt sayfanın Kaydet'iyle).</summary>
+	[ObservableProperty]
+	public partial bool IsTimePickerOpen { get; set; }
+
+	[RelayCommand]
+	private void EditTime() => IsTimePickerOpen = true;
+
+	[RelayCommand]
+	private void ConfirmTime() => IsTimePickerOpen = false;
 
 	private TimeSpan Time => new(Hours, Minutes, 0);
 

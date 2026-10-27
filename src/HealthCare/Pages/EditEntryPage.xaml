@@ -15,8 +15,21 @@
                     <Label Text="{Binding Title}" Style="{StaticResource CardTitle}" />
                     <Label Text="{Binding DateText}" Style="{StaticResource CardDetail}" />
 
-                    <Label Text="Saat" FontAttributes="Bold" Margin="0,10,0,0" />
-                    <views:HourMinuteWheel Hours="{Binding Hours}" Minutes="{Binding Minutes}" MaxHours="23" MinuteStep="1" />
+                    <!-- Saat: yazı olarak durur; Değiştir ile tekerlek açılır, Onayla ile kapanır. -->
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,10,0,0">
+                        <Label Text="Saat" FontAttributes="Bold" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{Binding TimeText}" FontFamily="MontserratSemibold" FontSize="22" VerticalOptions="Center">
+                            <Label.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding EditTimeCommand}" />
+                            </Label.GestureRecognizers>
+                        </Label>
+                        <Button Grid.Column="2" Text="Değiştir" Command="{Binding EditTimeCommand}"
+                                BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" />
+                    </Grid>
+                    <VerticalStackLayout IsVisible="{Binding IsTimePickerOpen}" Spacing="4">
+                        <views:HourMinuteWheel Hours="{Binding Hours}" Minutes="{Binding Minutes}" MaxHours="23" MinuteStep="1" />
+                        <Button Text="Onayla" Command="{Binding ConfirmTimeCommand}" HorizontalOptions="Start" Padding="24,0" />
+                    </VerticalStackLayout>
 
                     <views:ItemValueInput BindingContext="{Binding Card}" />
                 </VerticalStackLayout>

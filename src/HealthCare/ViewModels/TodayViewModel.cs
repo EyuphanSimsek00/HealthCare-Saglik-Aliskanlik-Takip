@@ -47,7 +47,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 			var options = item.MeasureType == MeasureType.List
 				? await items.GetOptionsAsync(item.Id, includeInactive: true)
 				: [];
-			Cards.Add(new ItemCardViewModel(item, todayEntries[item.Id].ToList(), options, RefreshHasChanges));
+			Cards.Add(new ItemCardViewModel(item, todayEntries[item.Id].ToList(), options, RefreshHasChanges) { SaveNow = SaveCardNowAsync });
 		}
 		RefreshHasChanges();
 		await RefreshFlowSummaryAsync(todayList);
@@ -72,6 +72,30 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 
 	[RelayCommand]
 	private Task OpenNotesAsync() => Shell.Current.GoToAsync(nameof(NotesPage));
+
+	/// <summary>
+	/// Tek kartı hemen kaydeder (süre tekerleğinin "Onayla"sı). Diğer kartlardaki kaydedilmemiş değerler silinmesin diye
+	/// sayfa yeniden yüklenmez; yalnızca bu kart ve akış özeti güncellenir.
+	/// </summary>
+	private async Task SaveCardNowAsync(ItemCardViewModel card)
+	{
+		try
+		{
+			var entry = card.BuildEntry();
+			if (entry.Id == 0)
+				entry = await entries.AddEntryAsync(entry);
+			else
+				await entries.UpdateEntryAsync(entry);
+			card.MarkSaved(entry);
+		}
+		catch (RuleViolationException ex)
+		{
+			await Shell.Current.DisplayAlertAsync($"{card.Name} kaydedilemedi", ex.Message, "Tamam");
+			return;
+		}
+
+		await RefreshFlowSummaryAsync(await entries.GetEntriesForDateAsync(DateTime.Now.Date));
+	}
 
 	private void RefreshHasChanges() => HasChanges = Cards.Any(c => c.HasChange);
 
