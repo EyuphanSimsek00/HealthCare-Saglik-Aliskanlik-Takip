@@ -9,18 +9,37 @@ using Entry = HealthCare.Core.Models.Entry;
 
 namespace HealthCare.ViewModels;
 
-/// <summary>Günün akışı: bugünün günlük alanı kayıtları, en yeni üstte. Pasife çekilmiş kalemlerin kayıtları da görünür.</summary>
+/// <summary>
+/// Günün akışı: bir günün (varsayılan bugün) günlük alanı kayıtları, en yeni üstte. Pasife çekilmiş kalemlerin
+/// kayıtları da görünür. Geçmişteki bir gün için gün detayı olarak açılır; oradan yeni kayıt eklenmez.
+/// </summary>
 public partial class DayFlowViewModel(HealthCareDatabase database, TrackItemService items, EntryService entries) : ObservableObject
 {
+	/// <summary>Gösterilen gün; sayfa açılırken rotadaki <c>date</c> ile verilir.</summary>
+	public DateTime Day { get; set; } = DateTime.Now.Date;
+
 	public ObservableCollection<FlowRowViewModel> Flow { get; } = [];
 
 	[ObservableProperty]
 	public partial bool IsFlowEmpty { get; set; } = true;
 
+	[ObservableProperty]
+	public partial string Title { get; set; } = "Günün akışı";
+
+	[ObservableProperty]
+	public partial string EmptyText { get; set; } = "";
+
+	/// <summary>O gün not varsa "Notları görüntüle" bağlantısı görünür.</summary>
+	[ObservableProperty]
+	public partial bool HasNotes { get; set; }
+
 	public async Task LoadAsync()
 	{
 		await database.InitAsync();
-		var todayList = await entries.GetEntriesForDateAsync(DateTime.Now.Date);
+		var today = DayRoute.IsToday(Day);
+		Title = today ? "Günün akışı" : DayRoute.Title(Day);
+		EmptyText = today ? "Bugün henüz kayıt yok." : "Bu günde kayıt yok.";
+		var todayList = await entries.GetEntriesForDateAsync(Day);
 
 		var itemsById = new Dictionary<int, TrackItem>();
 		var optionsById = new Dictionary<int, List<ListOption>>();
@@ -42,7 +61,11 @@ public partial class DayFlowViewModel(HealthCareDatabase database, TrackItemServ
 			Flow.Add(new FlowRowViewModel(entry, $"{entry.Timestamp:HH:mm}", EntryText.Title(item, entry), EntryText.Value(item, entry, options)));
 		}
 		IsFlowEmpty = Flow.Count == 0;
+		HasNotes = itemsById.Values.Any(i => i.IsBuiltIn && i.Name == BuiltInNames.Note);
 	}
+
+	[RelayCommand]
+	private Task OpenNotesAsync() => Shell.Current.GoToAsync($"{nameof(NotesPage)}?{DayRoute.Query(Day)}");
 
 	[RelayCommand]
 	private Task EditEntryAsync(FlowRowViewModel row) =>

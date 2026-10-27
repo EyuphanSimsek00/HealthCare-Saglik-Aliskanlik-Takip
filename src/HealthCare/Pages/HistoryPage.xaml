@@ -1,14 +1,38 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!-- Geçmiş: kaydı olan geçmiş günler, en yeni üstte. Güne dokununca gün detayı (o günün akışı) açılır. -->
 <pages:TopLevelPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                     xmlns:pages="clr-namespace:HealthCare.Pages"
+                    xmlns:vm="clr-namespace:HealthCare.ViewModels"
                     x:Class="HealthCare.Pages.HistoryPage"
+                    x:DataType="vm:HistoryViewModel"
                     Title="Geçmiş">
 
-    <VerticalStackLayout Padding="20">
-        <Border Style="{StaticResource Card}">
-            <Label Text="Kaydı olan geçmiş günler burada listelenecek (Faz 6, adım 2)." Style="{StaticResource CardDetail}" />
-        </Border>
-    </VerticalStackLayout>
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Label Text="Henüz geçmiş bir günde kayıt yok." Style="{StaticResource CardDetail}" IsVisible="{Binding IsEmpty}" />
+
+            <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Days}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:HistoryDayViewModel">
+                        <Border Style="{StaticResource Card}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HistoryViewModel}}, Path=OpenDayCommand, x:DataType=vm:HistoryViewModel}"
+                                    CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <VerticalStackLayout Spacing="2">
+                                    <Label Text="{Binding Title}" Style="{StaticResource CardTitle}" />
+                                    <Label Text="{Binding Detail}" Style="{StaticResource CardDetail}" />
+                                </VerticalStackLayout>
+                                <Label Grid.Column="1" Text="›" FontSize="28" TextColor="{StaticResource PrimaryStrong}" VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
 
 </pages:TopLevelPage>

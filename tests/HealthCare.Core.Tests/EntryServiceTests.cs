@@ -258,6 +258,39 @@ public class EntryServiceTests : DatabaseTestBase
         Assert.Equal(6.75, (await Db.Connection.GetAsync<Entry>(entry.Id)).NumberValue);
     }
 
+    // --- Geçmiş ---
+
+    [Fact]
+    public async Task DaySummaries_PastDaysOfArea_NewestFirst_TodayExcluded()
+    {
+        var mood = await BuiltIn("Ruh hali");
+        var health = await AddItem(MeasureType.YesNo);
+        var day1 = Clock.Now.Date;
+
+        await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 2 });
+        await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 3 });
+        await _entries.AddEntryAsync(new Entry { TrackItemId = health.Id, NumberValue = 1 });
+        Clock.Now = Clock.Now.AddDays(2);
+        await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 4 });
+        Clock.Now = Clock.Now.AddDays(1);
+        await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 5 }); // bugün: listede yok
+
+        var days = await _entries.GetDaySummariesAsync(Area.Daily, Clock.Now);
+
+        Assert.Equal([new DaySummary(day1.AddDays(2), 1), new DaySummary(day1, 2)], days);
+    }
+
+    [Fact]
+    public async Task DaySummaries_IncludeInactiveItems()
+    {
+        var energy = await BuiltIn("Enerji");
+        await _entries.AddEntryAsync(new Entry { TrackItemId = energy.Id, NumberValue = 3 });
+        await _items.DeactivateItemAsync(energy.Id);
+        Clock.Now = Clock.Now.AddDays(1);
+
+        Assert.Single(await _entries.GetDaySummariesAsync(Area.Daily, Clock.Now));
+    }
+
     // --- Silme ---
 
     [Fact]

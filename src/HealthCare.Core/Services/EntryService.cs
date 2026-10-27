@@ -69,6 +69,24 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
         await db.Connection.UpdateAsync(changed);
     }
 
+    /// <summary>
+    /// <paramref name="before"/> gününden önce kaydı olan günler, en yeni üstte; yalnızca verilen alandaki kalemlerin
+    /// kayıtları sayılır (pasif kalemler dahil).
+    /// </summary>
+    public async Task<List<DaySummary>> GetDaySummariesAsync(Area area, DateTime before)
+    {
+        var itemIds = (await db.Connection.Table<TrackItem>().Where(i => i.Area == area).ToListAsync())
+            .Select(i => i.Id).ToHashSet();
+        var day = before.Date;
+        var entries = await db.Connection.Table<Entry>().Where(e => e.Date < day).ToListAsync();
+        return entries
+            .Where(e => itemIds.Contains(e.TrackItemId))
+            .GroupBy(e => e.Date)
+            .OrderByDescending(g => g.Key)
+            .Select(g => new DaySummary(g.Key, g.Count()))
+            .ToList();
+    }
+
     /// <summary>Kaydı kalıcı olarak siler (bugün ya da geçmiş). Kalemler silinmez, yalnızca kayıtlar.</summary>
     public Task DeleteEntryAsync(int id) => db.Connection.DeleteAsync<Entry>(id);
 

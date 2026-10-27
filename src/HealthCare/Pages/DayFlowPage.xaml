@@ -1,17 +1,24 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Günün akışı: bugünün kayıtları, en yeni üstte. Yalnızca gösterim; değerlere renk ya da yorum eklenmez. -->
+<!-- Günün akışı (ya da geçmişteki bir günün detayı): kayıtlar, en yeni üstte. Yalnızca gösterim; değerlere renk ya da yorum eklenmez. -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:HealthCare.ViewModels"
              x:Class="HealthCare.Pages.DayFlowPage"
              x:DataType="vm:DayFlowViewModel"
-             Title="Günün akışı">
+             Title="{Binding Title}">
 
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="12">
+            <Label Text="Notları görüntüle ›" FontFamily="MontserratSemibold" TextColor="{StaticResource PrimaryStrong}"
+                   IsVisible="{Binding HasNotes}" Padding="4,0,0,4">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding OpenNotesCommand}" />
+                </Label.GestureRecognizers>
+            </Label>
+
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="14">
-                    <Label Text="Bugün henüz kayıt yok." Style="{StaticResource CardDetail}" IsVisible="{Binding IsFlowEmpty}" />
+                    <Label Text="{Binding EmptyText}" Style="{StaticResource CardDetail}" IsVisible="{Binding IsFlowEmpty}" />
                     <VerticalStackLayout Spacing="14" BindableLayout.ItemsSource="{Binding Flow}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="vm:FlowRowViewModel">
