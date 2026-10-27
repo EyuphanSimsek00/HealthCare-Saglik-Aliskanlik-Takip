@@ -14,6 +14,12 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
 
     public Task<Entry> GetEntryAsync(int id) => db.Connection.GetAsync<Entry>(id);
 
+    /// <summary>Bir kalemin bütün kayıtları, en yeni üstte (kalem geçmişi).</summary>
+    public async Task<List<Entry>> GetEntriesForItemAsync(int itemId) =>
+        (await db.Connection.Table<Entry>().Where(e => e.TrackItemId == itemId).ToListAsync())
+            .OrderByDescending(e => e.Timestamp)
+            .ToList();
+
     /// <summary>Bir günün kayıtları, saate göre sıralı (günün akışı).</summary>
     public Task<List<Entry>> GetEntriesForDateAsync(DateTime date)
     {

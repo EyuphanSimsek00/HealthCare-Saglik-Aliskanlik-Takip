@@ -291,6 +291,21 @@ public class EntryServiceTests : DatabaseTestBase
         Assert.Single(await _entries.GetDaySummariesAsync(Area.Daily, Clock.Now));
     }
 
+    [Fact]
+    public async Task EntriesForItem_AllDays_NewestFirst_OnlyThatItem()
+    {
+        var mood = await BuiltIn("Ruh hali");
+        var energy = await BuiltIn("Enerji");
+        var first = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 2 });
+        await _entries.AddEntryAsync(new Entry { TrackItemId = energy.Id, NumberValue = 3 });
+        Clock.Now = Clock.Now.AddDays(1);
+        var second = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 4 });
+
+        var list = await _entries.GetEntriesForItemAsync(mood.Id);
+
+        Assert.Equal([second.Id, first.Id], list.Select(e => e.Id));
+    }
+
     // --- Silme ---
 
     [Fact]

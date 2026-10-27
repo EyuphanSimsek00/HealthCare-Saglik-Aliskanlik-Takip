@@ -25,6 +25,13 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
             .OrderBy(i => i.SortOrder)
             .ToListAsync();
 
+    /// <summary>Alanın bütün kalemleri: önce aktifler, sonra pasifler; kendi içinde sıralı (kalem geçmişi, ayarlar).</summary>
+    public async Task<List<TrackItem>> GetAllItemsAsync(Area area) =>
+        (await db.Connection.Table<TrackItem>().Where(i => i.Area == area).ToListAsync())
+            .OrderByDescending(i => i.IsActive)
+            .ThenBy(i => i.SortOrder)
+            .ToList();
+
     public Task<TrackItem> GetItemAsync(int id) => db.Connection.GetAsync<TrackItem>(id);
 
     /// <summary>

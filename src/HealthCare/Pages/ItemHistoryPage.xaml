@@ -1,14 +1,47 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!-- Kalem geçmişi: seçilen kalemin bütün kayıtları gün gün, en yeni üstte. Yalnızca gösterim; değerlere renk ya da yorum eklenmez. -->
 <pages:TopLevelPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                     xmlns:pages="clr-namespace:HealthCare.Pages"
+                    xmlns:vm="clr-namespace:HealthCare.ViewModels"
                     x:Class="HealthCare.Pages.ItemHistoryPage"
+                    x:DataType="vm:ItemHistoryViewModel"
                     Title="Kalem geçmişi">
 
-    <VerticalStackLayout Padding="20">
-        <Border Style="{StaticResource Card}">
-            <Label Text="Bir kalemin bütün kayıtları burada görünecek (Faz 6, adım 3)." Style="{StaticResource CardDetail}" />
-        </Border>
-    </VerticalStackLayout>
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Kalem" FontAttributes="Bold" />
+                    <Picker ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" Title="Kalem seçin" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Bu kalemde kayıt yok." Style="{StaticResource CardDetail}" IsVisible="{Binding IsEmpty}" />
+                    <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Rows}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ItemHistoryRowViewModel">
+                                <VerticalStackLayout Spacing="6">
+                                    <Label Text="{Binding DayHeader}" IsVisible="{Binding HasDayHeader}"
+                                           FontFamily="MontserratSemibold" FontSize="15" TextColor="{StaticResource PrimaryStrong}" Margin="0,6,0,0" />
+                                    <Grid ColumnDefinitions="56,*">
+                                        <Grid.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ItemHistoryViewModel}}, Path=EditEntryCommand, x:DataType=vm:ItemHistoryViewModel}"
+                                                CommandParameter="{Binding .}" />
+                                        </Grid.GestureRecognizers>
+                                        <Label Text="{Binding Time}" Style="{StaticResource CardDetail}" FontSize="15" />
+                                        <Label Grid.Column="1" Text="{Binding Value}" FontSize="15" MaxLines="3" LineBreakMode="TailTruncation" />
+                                    </Grid>
+                                </VerticalStackLayout>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
 
 </pages:TopLevelPage>
