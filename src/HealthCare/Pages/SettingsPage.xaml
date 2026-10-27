@@ -1,14 +1,49 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!-- Ayarlar, kalemler: alan başına aktif ve pasif kalemler; pasife çekme ve yeniden aktif etme. -->
 <pages:TopLevelPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                     xmlns:pages="clr-namespace:HealthCare.Pages"
+                    xmlns:vm="clr-namespace:HealthCare.ViewModels"
                     x:Class="HealthCare.Pages.SettingsPage"
+                    x:DataType="vm:SettingsViewModel"
                     Title="Ayarlar">
 
-    <VerticalStackLayout Padding="20">
-        <Border Style="{StaticResource Card}">
-            <Label Text="Kalemler ve detay ayarları burada olacak (Faz 6, adım 4-6)." Style="{StaticResource CardDetail}" />
-        </Border>
-    </VerticalStackLayout>
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12" BindableLayout.ItemsSource="{Binding Areas}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="vm:SettingsAreaViewModel">
+                    <VerticalStackLayout Spacing="8" Margin="0,0,0,12">
+                        <Label Text="{Binding Header}" Style="{StaticResource SectionHeader}" />
+                        <Label Text="Bu alanda henüz kalem yok." Style="{StaticResource CardDetail}" IsVisible="{Binding IsEmpty}" />
+
+                        <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Items}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SettingsItemViewModel">
+                                    <Border Style="{StaticResource Card}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                                <Label Text="{Binding Name}" Style="{StaticResource CardTitle}" />
+                                                <Label Text="{Binding Details}" Style="{StaticResource CardDetail}" />
+                                                <Label Text="Not alanına bağlı olduğu için pasife çekilemez." Style="{StaticResource CardDetail}"
+                                                       IsVisible="{Binding ShowNoteHint}" />
+                                            </VerticalStackLayout>
+                                            <Button Grid.Column="1" Text="Pasife çek" IsVisible="{Binding CanDeactivate}"
+                                                    BackgroundColor="Transparent" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center"
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=DeactivateCommand, x:DataType=vm:SettingsViewModel}"
+                                                    CommandParameter="{Binding .}" />
+                                            <Button Grid.Column="1" Text="Yeniden aktif et" IsVisible="{Binding CanReactivate}"
+                                                    BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" VerticalOptions="Center"
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=ReactivateCommand, x:DataType=vm:SettingsViewModel}"
+                                                    CommandParameter="{Binding .}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+    </ScrollView>
 
 </pages:TopLevelPage>

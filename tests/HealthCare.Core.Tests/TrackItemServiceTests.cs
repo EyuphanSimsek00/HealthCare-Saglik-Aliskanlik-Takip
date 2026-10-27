@@ -66,6 +66,39 @@ public class TrackItemServiceTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task ReactivateItem_ReturnsToEnd()
+    {
+        var energy = (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == "Enerji");
+        await _items.DeactivateItemAsync(energy.Id);
+
+        await _items.ReactivateItemAsync(energy.Id);
+
+        var active = await _items.GetActiveItemsAsync(Area.Daily);
+        Assert.Equal("Enerji", active[^1].Name);
+    }
+
+    [Fact]
+    public async Task ReactivateItem_AreaFull_Throws()
+    {
+        var energy = (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == "Enerji");
+        await _items.DeactivateItemAsync(energy.Id);
+        for (var i = 0; i < 4; i++)
+            await _items.AddItemAsync(NewItem($"Kalem {i}"));
+
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.ReactivateItemAsync(energy.Id));
+    }
+
+    [Fact]
+    public async Task ReactivateItem_SameNameActive_Throws()
+    {
+        var energy = (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == "Enerji");
+        await _items.DeactivateItemAsync(energy.Id);
+        await _items.AddItemAsync(NewItem("enerji"));
+
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.ReactivateItemAsync(energy.Id));
+    }
+
+    [Fact]
     public async Task DeactivateItem_Note_Throws()
     {
         var note = (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == "Not");

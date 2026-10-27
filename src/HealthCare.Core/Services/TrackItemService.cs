@@ -95,6 +95,27 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
         await db.Connection.UpdateAsync(item);
     }
 
+    /// <summary>
+    /// Pasif kalemi yeniden aktif eder; eski kayıtları kaldığı yerden devam eder. Alanda 7 aktif kalem varsa ya da
+    /// aynı adla aktif bir kalem varsa engellenir. Kalem ana ekranda sona eklenir.
+    /// </summary>
+    public async Task ReactivateItemAsync(int itemId)
+    {
+        var item = await GetItemAsync(itemId);
+        if (item.IsActive)
+            return;
+
+        var active = await GetActiveItemsAsync(item.Area);
+        if (active.Count >= MaxActiveItemsPerArea)
+            throw new RuleViolationException($"Bu alanda {MaxActiveItemsPerArea}/{MaxActiveItemsPerArea} kalem var. Yeniden aktif etmek için önce bir kalemi pasife çekmek gerekir.");
+        if (active.Any(i => string.Equals(i.Name, item.Name, StringComparison.CurrentCultureIgnoreCase)))
+            throw new RuleViolationException("Bu alanda aynı adla aktif bir kalem zaten var.");
+
+        item.IsActive = true;
+        item.SortOrder = active.Count == 0 ? 0 : active.Max(i => i.SortOrder) + 1;
+        await db.Connection.UpdateAsync(item);
+    }
+
     /// <summary>Liste kaleminin seçenekleri; pasifler yalnızca istenirse (eski kayıtları göstermek için).</summary>
     public async Task<List<ListOption>> GetOptionsAsync(int itemId, bool includeInactive = false)
     {
