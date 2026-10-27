@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using HealthCare.Core.Data;
 using HealthCare.Core.Models;
 using HealthCare.Core.Services;
+using HealthCare.Pages;
 
 namespace HealthCare.ViewModels;
 
@@ -39,6 +40,10 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 			return;
 		await RunAsync(() => items.DeactivateItemAsync(row.Item.Id), "Pasife çekilemedi");
 	}
+
+	[RelayCommand]
+	private Task EditAsync(SettingsItemViewModel row) =>
+		Shell.Current.GoToAsync($"{nameof(EditItemPage)}?id={row.Item.Id}");
 
 	[RelayCommand]
 	private Task ReactivateAsync(SettingsItemViewModel row) =>

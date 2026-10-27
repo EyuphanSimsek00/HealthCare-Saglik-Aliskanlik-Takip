@@ -27,14 +27,20 @@
                                                 <Label Text="Not alanına bağlı olduğu için pasife çekilemez." Style="{StaticResource CardDetail}"
                                                        IsVisible="{Binding ShowNoteHint}" />
                                             </VerticalStackLayout>
-                                            <Button Grid.Column="1" Text="Pasife çek" IsVisible="{Binding CanDeactivate}"
-                                                    BackgroundColor="Transparent" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center"
-                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=DeactivateCommand, x:DataType=vm:SettingsViewModel}"
-                                                    CommandParameter="{Binding .}" />
-                                            <Button Grid.Column="1" Text="Yeniden aktif et" IsVisible="{Binding CanReactivate}"
-                                                    BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" VerticalOptions="Center"
-                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=ReactivateCommand, x:DataType=vm:SettingsViewModel}"
-                                                    CommandParameter="{Binding .}" />
+                                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                                <Button Text="Düzenle"
+                                                        BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" HorizontalOptions="End"
+                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=EditCommand, x:DataType=vm:SettingsViewModel}"
+                                                        CommandParameter="{Binding .}" />
+                                                <Button Text="Pasife çek" IsVisible="{Binding CanDeactivate}"
+                                                        BackgroundColor="Transparent" TextColor="{StaticResource TextSecondary}" HorizontalOptions="End"
+                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=DeactivateCommand, x:DataType=vm:SettingsViewModel}"
+                                                        CommandParameter="{Binding .}" />
+                                                <Button Text="Yeniden aktif et" IsVisible="{Binding CanReactivate}"
+                                                        BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" HorizontalOptions="End"
+                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=ReactivateCommand, x:DataType=vm:SettingsViewModel}"
+                                                        CommandParameter="{Binding .}" />
+                                            </VerticalStackLayout>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

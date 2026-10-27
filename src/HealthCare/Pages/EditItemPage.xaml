@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Kalem düzenleme: ad, birim, doz ve liste seçenekleri. Ölçüm tipi, alan ve sıklık değişmez. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:HealthCare.ViewModels"
+             x:Class="HealthCare.Pages.EditItemPage"
+             x:DataType="vm:EditItemViewModel"
+             Title="Kalemi düzenle">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Ad" FontAttributes="Bold" />
+                    <Entry Text="{Binding Name}" MaxLength="40" IsEnabled="{Binding CanRename}" />
+                    <Label Text="Not kaleminin adı sabittir; not alanı bu kaleme bağlıdır." Style="{StaticResource CardDetail}"
+                           IsVisible="{Binding ShowNameFixedHint}" />
+
+                    <Label Text="Alan, ölçüm tipi ve sıklık" FontAttributes="Bold" Margin="0,12,0,0" />
+                    <Label Text="{Binding FixedInfo}" FontSize="16" />
+                    <Label Text="Eski kayıtlar bozulmasın diye değiştirilemez." Style="{StaticResource CardDetail}" />
+
+                    <VerticalStackLayout IsVisible="{Binding ShowUnit}" Spacing="6" Margin="0,12,0,0">
+                        <Label Text="Birim (isteğe bağlı)" FontAttributes="Bold" />
+                        <Entry Text="{Binding Unit}" Placeholder="Örn. saat, bardak, adım" MaxLength="20" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout IsVisible="{Binding ShowDose}" Spacing="6" Margin="0,12,0,0">
+                        <Label Text="Doz (isteğe bağlı)" FontAttributes="Bold" />
+                        <Entry Text="{Binding Dose}" Placeholder="Örn. 500 mg" MaxLength="30" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Liste seçenekleri: eklendiği ya da pasife çekildiği anda uygulanır. -->
+            <Border Style="{StaticResource Card}" IsVisible="{Binding ShowOptions}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Seçenekler" FontAttributes="Bold" />
+                    <Label Text="Eklenen ya da pasife çekilen seçenek hemen uygulanır. Pasif seçenekler eski kayıtlarda görünür."
+                           Style="{StaticResource CardDetail}" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Options}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:EditOptionViewModel">
+                                <Grid ColumnDefinitions="*,Auto" MinimumHeightRequest="44">
+                                    <Label Text="{Binding Text}" FontSize="16" VerticalOptions="Center" />
+                                    <Button Grid.Column="1" Text="Pasife çek" IsVisible="{Binding CanDeactivate}"
+                                            BackgroundColor="Transparent" TextColor="{StaticResource TextSecondary}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:EditItemViewModel}}, Path=DeactivateOptionCommand, x:DataType=vm:EditItemViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Entry Text="{Binding NewOptionText}" Placeholder="Yeni seçenek" MaxLength="30"
+                               ReturnCommand="{Binding AddOptionCommand}" />
+                        <Button Grid.Column="1" Text="Ekle" Command="{Binding AddOptionCommand}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="Kaydet" Command="{Binding SaveCommand}" />
+            <Button Text="Vazgeç" Command="{Binding CancelCommand}"
+                    BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" HorizontalOptions="Center" />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

@@ -116,6 +116,33 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
         await db.Connection.UpdateAsync(item);
     }
 
+    /// <summary>
+    /// Kalemi düzenler: ad, birim (yalnızca sayı) ve doz (yalnızca ilaç). Ölçüm tipi, alan ve sıklık değişmez
+    /// (eski kayıtlar anlamını yitirmesin). Not kaleminin adı değişmez; aktif kalemde aynı alanda aynı ad olamaz.
+    /// </summary>
+    public async Task UpdateItemAsync(int itemId, string name, string? unit, string? dose)
+    {
+        var item = await GetItemAsync(itemId);
+        name = name.Trim();
+        if (name.Length == 0)
+            throw new RuleViolationException("Kalemin adı boş olamaz.");
+        if (item.IsBuiltIn && item.Name == BuiltInNames.Note && name != item.Name)
+            throw new RuleViolationException("Not kaleminin adı değiştirilemez.");
+        if (item.IsActive)
+        {
+            var active = await GetActiveItemsAsync(item.Area);
+            if (active.Any(i => i.Id != item.Id && string.Equals(i.Name, name, StringComparison.CurrentCultureIgnoreCase)))
+                throw new RuleViolationException("Bu alanda aynı adla bir kalem zaten var.");
+        }
+
+        item.Name = name;
+        if (item.MeasureType == MeasureType.Number)
+            item.Unit = string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();
+        if (item.MeasureType == MeasureType.Medicine)
+            item.Dose = string.IsNullOrWhiteSpace(dose) ? null : dose.Trim();
+        await db.Connection.UpdateAsync(item);
+    }
+
     /// <summary>Liste kaleminin seçenekleri; pasifler yalnızca istenirse (eski kayıtları göstermek için).</summary>
     public async Task<List<ListOption>> GetOptionsAsync(int itemId, bool includeInactive = false)
     {
@@ -161,9 +188,12 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
         await db.Connection.UpdateAsync(option);
     }
 
+    /// <summary>Seçeneği pasife çeker; eski kayıtlarda görünmeye devam eder. Son aktif seçenek pasife çekilemez.</summary>
     public async Task DeactivateOptionAsync(int optionId)
     {
         var option = await db.Connection.GetAsync<ListOption>(optionId);
+        if ((await GetOptionsAsync(option.TrackItemId)).Count(o => o.Id != optionId) == 0)
+            throw new RuleViolationException("Liste kaleminde en az bir seçenek kalmalıdır.");
         option.IsActive = false;
         await db.Connection.UpdateAsync(option);
     }

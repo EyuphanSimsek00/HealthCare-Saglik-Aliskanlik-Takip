@@ -258,6 +258,46 @@ public class TrackItemServiceTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task DeactivateOption_LastActive_Throws()
+    {
+        var saved = await _items.AddItemAsync(NewItem("Hava", type: MeasureType.List), ["Güneşli"]);
+        var only = (await _items.GetOptionsAsync(saved.Id)).Single();
+
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.DeactivateOptionAsync(only.Id));
+    }
+
+    [Fact]
+    public async Task UpdateItem_RenamesAndSetsUnit_KeepsType()
+    {
+        var item = await _items.AddItemAsync(NewItem("Adım", type: MeasureType.Number));
+
+        await _items.UpdateItemAsync(item.Id, " Yürüyüş ", "adım", "500 mg");
+
+        var updated = await _items.GetItemAsync(item.Id);
+        Assert.Equal(("Yürüyüş", "adım", (string?)null, MeasureType.Number), (updated.Name, updated.Unit, updated.Dose, updated.MeasureType));
+    }
+
+    [Fact]
+    public async Task UpdateItem_BuiltInRenameAllowed_NoteRenameThrows()
+    {
+        var daily = await _items.GetActiveItemsAsync(Area.Daily);
+        await _items.UpdateItemAsync(daily.Single(i => i.Name == "Ruh hali").Id, "Duygu durumu", null, null);
+
+        var note = daily.Single(i => i.Name == "Not");
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.UpdateItemAsync(note.Id, "Günlük notu", null, null));
+        await _items.UpdateItemAsync(note.Id, "Not", null, null); // ad aynı kalırsa sorun yok
+    }
+
+    [Theory]
+    [InlineData("enerji")]
+    [InlineData("  ")]
+    public async Task UpdateItem_SameNameOrEmpty_Throws(string name)
+    {
+        var mood = (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == "Ruh hali");
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.UpdateItemAsync(mood.Id, name, null, null));
+    }
+
+    [Fact]
     public async Task DeactivateOption_HiddenFromActive_VisibleWithInactive()
     {
         var saved = await _items.AddItemAsync(NewItem("Semptom", type: MeasureType.List), ["Bulantı", "Baş dönmesi"]);

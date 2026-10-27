@@ -45,6 +45,8 @@ public static class MauiProgram
 		builder.Services.AddTransient<ItemHistoryViewModel>();
 		builder.Services.AddTransient<SettingsPage>();
 		builder.Services.AddTransient<SettingsViewModel>();
+		builder.Services.AddTransient<EditItemPage>();
+		builder.Services.AddTransient<EditItemViewModel>();
 
 		return builder.Build();
 	}
