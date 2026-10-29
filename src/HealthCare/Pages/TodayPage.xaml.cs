@@ -18,5 +18,20 @@ public partial class TodayPage : ContentPage
 		base.OnAppearing();
 		// Kalem ekleme sayfasından dönüşte kartlar yenilenir.
 		await _viewModel.LoadAsync();
+		// Arka plandan dönüşte gün değiştiyse kartlar yenilenir.
+		if (Window is { } window)
+		{
+			window.Resumed -= OnWindowResumed;
+			window.Resumed += OnWindowResumed;
+		}
 	}
+
+	protected override void OnDisappearing()
+	{
+		base.OnDisappearing();
+		if (Window is { } window)
+			window.Resumed -= OnWindowResumed;
+	}
+
+	private async void OnWindowResumed(object? sender, EventArgs e) => await _viewModel.RefreshIfDayChangedAsync();
 }

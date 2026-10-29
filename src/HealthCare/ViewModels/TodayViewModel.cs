@@ -29,10 +29,23 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	[NotifyCanExecuteChangedFor(nameof(SaveCommand))]
 	public partial bool HasChanges { get; set; }
 
+	private DateTime _loadedDate;
+
+	/// <summary>
+	/// Uygulama arka plandan dönünce çağrılır: yalnızca gün değiştiyse sayfa yeniden yüklenir
+	/// (aynı gündeyse kaydedilmemiş kart değerleri silinmesin).
+	/// </summary>
+	public async Task RefreshIfDayChangedAsync()
+	{
+		if (_loadedDate != default && DateTime.Now.Date != _loadedDate)
+			await LoadAsync();
+	}
+
 	public async Task LoadAsync()
 	{
 		await database.InitAsync();
 		var today = DateTime.Now.Date;
+		_loadedDate = today;
 		DateText = today.ToString("d MMMM dddd", Turkish);
 
 		var todayList = await entries.GetEntriesForDateAsync(today);
