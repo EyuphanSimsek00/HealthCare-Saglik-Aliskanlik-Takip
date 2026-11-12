@@ -76,7 +76,7 @@ public partial class ItemCardViewModel : ObservableObject
 
 	// --- Hangi giriş gösterilir ---
 
-	/// <summary>Tansiyon ve ilaç Sağlık penceresinde (Faz 7) girilecek.</summary>
+	/// <summary>Tansiyon ve ilaç girişi Faz 7 adım 2-3te eklenecek.</summary>
 	public bool IsSupported => Item.MeasureType is not (MeasureType.BloodPressure or MeasureType.Medicine);
 
 	public bool IsList => Item.MeasureType == MeasureType.List;

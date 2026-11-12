@@ -78,7 +78,7 @@
         <Editor Text="{Binding TextValue}" Placeholder="Yazın" AutoSize="TextChanges" MaxLength="{Binding TextMaxLength}"
                 Margin="0,6,0,0" IsVisible="{Binding ShowText}" />
 
-        <Label Text="Bu kalemin değer girişi Sağlık penceresinde olacak." Style="{StaticResource CardDetail}"
+        <Label Text="Bu kalemin değer girişi henüz hazır değil." Style="{StaticResource CardDetail}"
                Margin="0,6,0,0" IsVisible="{Binding ShowNotYet}" />
     </VerticalStackLayout>
 

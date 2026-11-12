@@ -11,7 +11,7 @@ using Entry = HealthCare.Core.Models.Entry;
 
 namespace HealthCare.ViewModels;
 
-/// <summary>Ana ekran (günlük): bugünün tarihi, günlük alanındaki aktif kalemler ve değer girişi.</summary>
+/// <summary>Ana ekran: bugünün tarihi, seçili alanın (Günlük/Sağlık) aktif kalemleri ve değer girişi.</summary>
 public partial class TodayViewModel(HealthCareDatabase database, TrackItemService items, EntryService entries, AppSettings settings) : ObservableObject
 {
 	/// <summary>Kaydettikten sonra "en üste dön" ayarı açıksa sayfa kaydırmayı başa alır.</summary>
@@ -19,10 +19,48 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 
 	private static readonly CultureInfo Turkish = new("tr-TR");
 
+	/// <summary>Seçili alanın kartları (ekranda görünenler).</summary>
 	public ObservableCollection<ItemCardViewModel> Cards { get; } = [];
+
+	// İki alanın kartları ayrı tutuluyor: alan değiştirip geri gelince yarım girilmiş değerler kaybolmasın.
+	private readonly Dictionary<Area, List<ItemCardViewModel>> _cardsByArea = [];
 
 	[ObservableProperty]
 	public partial string DateText { get; set; } = "";
+
+	// --- Alan seçimi (Günlük / Sağlık) ---
+
+	/// <summary>Uygulama en son seçilen alanla açılır.</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(IsDaily), nameof(IsHealth), nameof(ShowNoteSave))]
+	public partial Area SelectedArea { get; set; } = settings.LastArea;
+
+	public bool IsDaily => SelectedArea == Area.Daily;
+
+	public bool IsHealth => SelectedArea == Area.Health;
+
+	/// <summary>Sağlık alanı kalem eklenene kadar boştur; o zaman kısa bir açıklama gösterilir.</summary>
+	[ObservableProperty]
+	public partial bool ShowEmptyHealth { get; set; }
+
+	[RelayCommand]
+	private void SelectArea(Area area)
+	{
+		if (area == SelectedArea)
+			return;
+		SelectedArea = area;
+		settings.LastArea = area;
+		ShowCardsOfSelectedArea();
+	}
+
+	private void ShowCardsOfSelectedArea()
+	{
+		Cards.Clear();
+		foreach (var card in _cardsByArea.GetValueOrDefault(SelectedArea, []))
+			Cards.Add(card);
+		ShowEmptyHealth = IsHealth && Cards.Count == 0;
+		RefreshHasChanges();
+	}
 
 	/// <summary>Kaydet butonu yalnızca kaydedilmemiş bir değer varken görünür.</summary>
 	[ObservableProperty]
@@ -51,22 +89,27 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		var todayList = await entries.GetEntriesForDateAsync(today);
 		var todayEntries = todayList.ToLookup(e => e.TrackItemId);
 
-		Cards.Clear();
-		foreach (var item in await items.GetActiveItemsAsync(Area.Daily))
+		_cardsByArea.Clear();
+		foreach (var area in Enum.GetValues<Area>())
 		{
-			// Not kalemi kart olarak değil, kartların altındaki not alanında gösterilir.
-			if (item.IsBuiltIn && item.Name == BuiltInNames.Note)
+			var cards = new List<ItemCardViewModel>();
+			foreach (var item in await items.GetActiveItemsAsync(area))
 			{
-				_noteItem = item;
-				NoteSummary = NoteSummaryText(todayEntries[item.Id].ToList());
-				continue;
+				// Not kalemi kart olarak değil, kartların altındaki not alanında gösterilir.
+				if (item.IsBuiltIn && item.Name == BuiltInNames.Note)
+				{
+					_noteItem = item;
+					NoteSummary = NoteSummaryText(todayEntries[item.Id].ToList());
+					continue;
+				}
+				var options = item.MeasureType == MeasureType.List
+					? await items.GetOptionsAsync(item.Id, includeInactive: true)
+					: [];
+				cards.Add(new ItemCardViewModel(item, todayEntries[item.Id].ToList(), options, RefreshHasChanges) { SaveNow = SaveCardNowAsync });
 			}
-			var options = item.MeasureType == MeasureType.List
-				? await items.GetOptionsAsync(item.Id, includeInactive: true)
-				: [];
-			Cards.Add(new ItemCardViewModel(item, todayEntries[item.Id].ToList(), options, RefreshHasChanges) { SaveNow = SaveCardNowAsync });
+			_cardsByArea[area] = cards;
 		}
-		RefreshHasChanges();
+		ShowCardsOfSelectedArea();
 		await RefreshFlowSummaryAsync(todayList);
 	}
 
@@ -120,7 +163,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	private void OpenMenu() => Shell.Current.FlyoutIsPresented = true;
 
 	[RelayCommand]
-	private Task AddItemAsync() => Shell.Current.GoToAsync(nameof(AddItemPage));
+	private Task AddItemAsync() => Shell.Current.GoToAsync($"{nameof(AddItemPage)}?area={SelectedArea}");
 
 	[RelayCommand(CanExecute = nameof(HasChanges))]
 	private async Task SaveAsync()
@@ -168,7 +211,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	private TrackItem? _noteItem;
 
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(HasNote))]
+	[NotifyPropertyChangedFor(nameof(HasNote), nameof(ShowNoteSave))]
 	[NotifyCanExecuteChangedFor(nameof(SaveNoteCommand))]
 	public partial string NoteText { get; set; } = "";
 
@@ -180,6 +223,9 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 
 	/// <summary>Notun Kaydet butonu yalnızca kutuda yazı varken görünür; kalemlerin Kaydet'inden bağımsızdır.</summary>
 	public bool HasNote => !string.IsNullOrWhiteSpace(NoteText);
+
+	/// <summary>Not kartı yalnızca Günlük'te; Sağlık'a geçince yarım not kutuda kalır ama Kaydet'i gizlenir.</summary>
+	public bool ShowNoteSave => IsDaily && HasNote;
 
 	private static string NoteSummaryText(List<Entry> notes) =>
 		notes.Count == 0 ? "" : $"bugün {notes.Count} not, son {notes.Max(e => e.Timestamp):HH:mm}";

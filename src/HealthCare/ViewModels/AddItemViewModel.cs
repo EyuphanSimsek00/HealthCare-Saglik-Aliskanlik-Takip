@@ -119,6 +119,9 @@ public partial class AddItemViewModel : ObservableObject
 	[ObservableProperty]
 	public partial Choice<Frequency>? SelectedFrequency { get; set; }
 
+	public void SelectArea(Area area) =>
+		SelectedArea = Areas.FirstOrDefault(a => a.Value == area) ?? SelectedArea;
+
 	partial void OnSelectedAreaChanged(Choice<Area>? value)
 	{
 		if (value is null)
