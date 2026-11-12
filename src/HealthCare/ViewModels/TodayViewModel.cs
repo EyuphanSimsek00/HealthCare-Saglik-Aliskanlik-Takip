@@ -118,13 +118,11 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	[ObservableProperty]
 	public partial string FlowSummary { get; set; } = "";
 
-	private async Task RefreshFlowSummaryAsync(List<Entry> todayList)
+	/// <summary>Akış iki alanı birlikte gösterdiği için sayı da iki alanın toplamıdır.</summary>
+	private Task RefreshFlowSummaryAsync(List<Entry> todayList)
 	{
-		var count = 0;
-		foreach (var id in todayList.Select(e => e.TrackItemId).Distinct())
-			if ((await items.GetItemAsync(id)).Area == Area.Daily)
-				count += todayList.Count(e => e.TrackItemId == id);
-		FlowSummary = count == 0 ? "Bugün henüz kayıt yok" : $"Bugün {count} kayıt";
+		FlowSummary = todayList.Count == 0 ? "Bugün henüz kayıt yok" : $"Bugün {todayList.Count} kayıt";
+		return Task.CompletedTask;
 	}
 
 	[RelayCommand]

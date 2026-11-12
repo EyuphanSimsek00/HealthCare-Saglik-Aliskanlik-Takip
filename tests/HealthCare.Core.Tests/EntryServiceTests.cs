@@ -281,6 +281,19 @@ public class EntryServiceTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task DaySummaries_WithoutArea_CountBothAreas()
+    {
+        var mood = await BuiltIn("Ruh hali");
+        var health = await AddItem(MeasureType.YesNo);
+        await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 2 });
+        await _entries.AddEntryAsync(new Entry { TrackItemId = health.Id, NumberValue = 1 });
+        var day1 = Clock.Now.Date;
+        Clock.Now = Clock.Now.AddDays(1);
+
+        Assert.Equal([new DaySummary(day1, 2)], await _entries.GetDaySummariesAsync(null, Clock.Now));
+    }
+
+    [Fact]
     public async Task DaySummaries_IncludeInactiveItems()
     {
         var energy = await BuiltIn("Enerji");

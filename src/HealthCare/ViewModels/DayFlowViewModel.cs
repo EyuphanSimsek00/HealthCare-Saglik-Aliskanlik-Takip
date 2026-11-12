@@ -5,12 +5,11 @@ using HealthCare.Core.Data;
 using HealthCare.Core.Models;
 using HealthCare.Core.Services;
 using HealthCare.Pages;
-using Entry = HealthCare.Core.Models.Entry;
 
 namespace HealthCare.ViewModels;
 
 /// <summary>
-/// Günün akışı: bir günün (varsayılan bugün) günlük alanı kayıtları, en yeni üstte. Pasife çekilmiş kalemlerin
+/// Günün akışı: bir günün (varsayılan bugün) Günlük ve Sağlık kayıtları, en yeni üstte. Pasife çekilmiş kalemlerin
 /// kayıtları da görünür. Geçmişteki bir gün için gün detayı olarak açılır; oradan yeni kayıt eklenmez.
 /// </summary>
 public partial class DayFlowViewModel(HealthCareDatabase database, TrackItemService items, EntryService entries) : ObservableObject
@@ -52,11 +51,10 @@ public partial class DayFlowViewModel(HealthCareDatabase database, TrackItemServ
 		}
 
 		Flow.Clear();
+		// Günlük ve Sağlık kayıtları tek listede, saate göre: hayat ve sağlık yan yana görünsün.
 		foreach (var entry in todayList.OrderByDescending(e => e.Timestamp))
 		{
 			var item = itemsById[entry.TrackItemId];
-			if (item.Area != Area.Daily)
-				continue;
 			var options = optionsById.GetValueOrDefault(item.Id) ?? [];
 			Flow.Add(new FlowRowViewModel(entry, $"{entry.Timestamp:HH:mm}", EntryText.Title(item, entry), EntryText.Value(item, entry, options)));
 		}

@@ -33,8 +33,13 @@ public partial class ItemHistoryViewModel(HealthCareDatabase database, TrackItem
 		var selectedId = SelectedItem?.Value.Id;
 
 		Items.Clear();
-		foreach (var item in await items.GetAllItemsAsync(Area.Daily))
-			Items.Add(new Choice<TrackItem>(item, item.IsActive ? item.Name : $"{item.Name} (pasif)"));
+		// Önce Günlük, sonra Sağlık kalemleri. İki alanda aynı ad olabileceği için sağlık kalemlerine alan adı eklenir.
+		foreach (var area in Enum.GetValues<Area>())
+			foreach (var item in await items.GetAllItemsAsync(area))
+			{
+				var label = area == Area.Health ? $"{item.Name} · {DisplayNames.Of(area)}" : item.Name;
+				Items.Add(new Choice<TrackItem>(item, item.IsActive ? label : $"{label} (pasif)"));
+			}
 
 		// Düzeltme sonrası dönüşte seçim korunur ve liste yenilenir.
 		var keep = Items.FirstOrDefault(c => c.Value.Id == selectedId) ?? Items.FirstOrDefault();

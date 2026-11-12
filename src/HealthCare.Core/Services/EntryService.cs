@@ -76,12 +76,13 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
     }
 
     /// <summary>
-    /// <paramref name="before"/> gününden önce kaydı olan günler, en yeni üstte; yalnızca verilen alandaki kalemlerin
-    /// kayıtları sayılır (pasif kalemler dahil).
+    /// <paramref name="before"/> gününden önce kaydı olan günler, en yeni üstte (pasif kalemlerin kayıtları dahil).
+    /// <paramref name="area"/> boşsa iki alanın kayıtları birlikte sayılır (Geçmiş ekranı böyle gösterir).
     /// </summary>
-    public async Task<List<DaySummary>> GetDaySummariesAsync(Area area, DateTime before)
+    public async Task<List<DaySummary>> GetDaySummariesAsync(Area? area, DateTime before)
     {
-        var itemIds = (await db.Connection.Table<TrackItem>().Where(i => i.Area == area).ToListAsync())
+        var itemIds = (await db.Connection.Table<TrackItem>().ToListAsync())
+            .Where(i => area is null || i.Area == area)
             .Select(i => i.Id).ToHashSet();
         var day = before.Date;
         var entries = await db.Connection.Table<Entry>().Where(e => e.Date < day).ToListAsync();

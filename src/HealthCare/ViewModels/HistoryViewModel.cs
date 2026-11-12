@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HealthCare.Core.Data;
-using HealthCare.Core.Models;
 using HealthCare.Core.Services;
 using HealthCare.Pages;
 
@@ -20,7 +19,8 @@ public partial class HistoryViewModel(HealthCareDatabase database, EntryService 
 	{
 		await database.InitAsync();
 		Days.Clear();
-		foreach (var day in await entries.GetDaySummariesAsync(Area.Daily, DateTime.Now))
+		// Bir günün kayıt sayısı iki alanın toplamıdır; gün detayı da iki alanı birlikte gösterir.
+		foreach (var day in await entries.GetDaySummariesAsync(null, DateTime.Now))
 			Days.Add(new HistoryDayViewModel(day.Date, DayRoute.Title(day.Date), $"{day.EntryCount} kayıt"));
 		IsEmpty = Days.Count == 0;
 	}
