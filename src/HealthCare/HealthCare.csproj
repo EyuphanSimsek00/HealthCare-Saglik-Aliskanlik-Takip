@@ -14,6 +14,10 @@
 		<OutputType>Exe</OutputType>
 		<RootNamespace>HealthCare</RootNamespace>
 		<UseMaui>true</UseMaui>
+		<!-- MAUI sürümünü elle sabitliyorum. Sabitlemezsem sürüm, Visual Studio'nun o an kurduğu
+		     MAUI bileşeninden gelir. 2026-11-12'de bir VS değişikliği yüzünden 10.0.20'den 10.0.0'a gerilemişti.
+		     Yükseltmek istersek bilerek buradan yapacağız. -->
+		<MauiVersion>10.0.20</MauiVersion>
 		<SingleProject>true</SingleProject>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
