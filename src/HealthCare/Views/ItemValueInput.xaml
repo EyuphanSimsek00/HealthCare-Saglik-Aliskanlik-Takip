@@ -88,8 +88,9 @@
         <Editor Text="{Binding TextValue}" Placeholder="Yazın" AutoSize="TextChanges" MaxLength="{Binding TextMaxLength}"
                 Margin="0,6,0,0" IsVisible="{Binding ShowText}" />
 
-        <Label Text="Bu kalemin değer girişi henüz hazır değil." Style="{StaticResource CardDetail}"
-               Margin="0,6,0,0" IsVisible="{Binding ShowNotYet}" />
+        <!-- İlaçta kayıt girilmemişse "almadın" değil "kayıt yok" yazılır. -->
+        <Label Text="Bugün kayıt yok" Style="{StaticResource CardDetail}"
+               IsVisible="{Binding ShowNoRecord}" />
     </VerticalStackLayout>
 
 </ContentView>

@@ -35,6 +35,7 @@ public partial class ItemCardViewModel : ObservableObject
 			MeasureType.Emoji => EmojiSet.Faces.Select((face, i) => new ValueOption(i + 1, face, 26, Select)).ToList(),
 			MeasureType.Score => Enumerable.Range(1, 5).Select(i => new ValueOption(i, i.ToString(), 17, Select)).ToList(),
 			MeasureType.YesNo => [new ValueOption(1, "Var", 15, Select), new ValueOption(0, "Yok", 15, Select)],
+			MeasureType.Medicine => [new ValueOption(1, "Alındı", 15, Select), new ValueOption(0, "Alınmadı", 15, Select)],
 			MeasureType.List => ListChoices(listOptions, todayEntries, Select),
 			_ => [],
 		};
@@ -68,6 +69,9 @@ public partial class ItemCardViewModel : ObservableObject
 			var details = $"{DisplayNames.Of(Item.MeasureType)} · {DisplayNames.Of(Item.Frequency)}";
 			if (!string.IsNullOrEmpty(Item.Unit))
 				details += $" · {Item.Unit}";
+			// İlacın adı kartın başlığı; doz ayrıntıda görünsün ki hangi ilaç olduğu tek bakışta anlaşılsın.
+			if (Item.MeasureType == MeasureType.Medicine && !string.IsNullOrWhiteSpace(Item.Dose))
+				details += $" · {Item.Dose}";
 			if (Item.Frequency == Frequency.Event && _todayEntries.Count > 0)
 				details += $" · bugün {_todayEntries.Count} kayıt, son {_todayEntries.Max(e => e.Timestamp):HH:mm}";
 			return details;
@@ -76,26 +80,29 @@ public partial class ItemCardViewModel : ObservableObject
 
 	// --- Hangi giriş gösterilir ---
 
-	/// <summary>İlaç girişi Faz 7 adım 3'te eklenecek.</summary>
-	public bool IsSupported => Item.MeasureType is not MeasureType.Medicine;
-
 	public bool IsList => Item.MeasureType == MeasureType.List;
 
-	public bool ShowOptions => IsSupported && Options.Count > 0 && !IsList;
+	public bool ShowOptions => Options.Count > 0 && !IsList;
 
-	public bool ShowListOptions => IsSupported && IsList;
+	public bool ShowListOptions => IsList;
 
-	public bool ShowNumber => IsSupported && Item.MeasureType == MeasureType.Number;
+	public bool ShowNumber => Item.MeasureType == MeasureType.Number;
 
-	public bool ShowText => IsSupported && Item.MeasureType == MeasureType.Text;
+	public bool ShowText => Item.MeasureType == MeasureType.Text;
 
-	public bool ShowDuration => IsSupported && Item.MeasureType == MeasureType.Duration;
+	public bool ShowDuration => Item.MeasureType == MeasureType.Duration;
 
-	public bool ShowBloodPressure => IsSupported && Item.MeasureType == MeasureType.BloodPressure;
+	public bool ShowBloodPressure => Item.MeasureType == MeasureType.BloodPressure;
 
-	public bool ShowPeriods => IsSupported && Periods.Count > 0;
+	public bool ShowPeriods => Periods.Count > 0;
 
-	public bool ShowNotYet => !IsSupported;
+	/// <summary>
+	/// İlaçta kayıt girilmemişse "almadın" değil "kayıt yok" yazılır (proje kuralı). Olay kaleminde bugün hiç kayıt yoksa,
+	/// diğerlerinde kartta (ya da seçili periyotta) kayıtlı değer yoksa görünür.
+	/// </summary>
+	public bool ShowNoRecord =>
+		Item.MeasureType == MeasureType.Medicine
+		&& (Item.Frequency == Frequency.Event ? _todayEntries.Count == 0 : _saved is null);
 
 	/// <summary>Not kaleminde 1000, diğer yazı kalemlerinde 500 karakter.</summary>
 	public int TextMaxLength => Item.IsBuiltIn && Item.Name == BuiltInNames.Note ? 1000 : 500;
@@ -300,9 +307,6 @@ public partial class ItemCardViewModel : ObservableObject
 	{
 		get
 		{
-			if (!IsSupported)
-				return false;
-
 			switch (Item.MeasureType)
 			{
 				case MeasureType.Number:
@@ -416,6 +420,7 @@ public partial class ItemCardViewModel : ObservableObject
 			IsDurationPickerOpen = false;
 		}
 		OnPropertyChanged(nameof(CanCancelDuration));
+		OnPropertyChanged(nameof(ShowNoRecord));
 	}
 
 	private void ClearInput()
@@ -427,6 +432,7 @@ public partial class ItemCardViewModel : ObservableObject
 		BpLowText = "";
 		TextValue = "";
 		SetDuration(0, 0);
+		OnPropertyChanged(nameof(ShowNoRecord));
 		if (IsList)
 			foreach (var option in Options)
 				option.IsSelected = false;
