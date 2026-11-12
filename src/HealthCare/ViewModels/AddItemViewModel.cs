@@ -46,13 +46,13 @@ public partial class AddItemViewModel : ObservableObject
 	[ObservableProperty]
 	public partial string Dose { get; set; } = "";
 
-	public bool ShowUnit => SelectedMeasureType?.Value == MeasureType.Number;
+	public bool ShowUnit => CurrentType == MeasureType.Number;
 
-	public bool ShowDose => SelectedMeasureType?.Value == MeasureType.Medicine;
+	public bool ShowDose => CurrentType == MeasureType.Medicine;
 
-	public bool ShowBloodPressureUnit => SelectedMeasureType?.Value == MeasureType.BloodPressure;
+	public bool ShowBloodPressureUnit => CurrentType == MeasureType.BloodPressure;
 
-	public bool ShowEmojiPreview => SelectedMeasureType?.Value == MeasureType.Emoji;
+	public bool ShowEmojiPreview => CurrentType == MeasureType.Emoji;
 
 	public string BloodPressureUnit => TrackItemService.BloodPressureUnit;
 
@@ -60,7 +60,7 @@ public partial class AddItemViewModel : ObservableObject
 
 	// --- Liste tipi ---
 
-	public bool ShowListOptions => SelectedMeasureType?.Value == MeasureType.List;
+	public bool ShowListOptions => CurrentType == MeasureType.List;
 
 	/// <summary>"Boş liste" ve hazır şablonlar. Şablon seçilince seçenekler ve çoklu seçim doldurulur.</summary>
 	public IReadOnlyList<TemplateChoice> Templates { get; } =
@@ -127,14 +127,99 @@ public partial class AddItemViewModel : ObservableObject
 		if (value is null)
 			return;
 
+		// Sağlık'ta form sade olsun diye "Kendi kalemin" yalnızca kısıtlı tipleri sunar; Günlük değişmedi.
+		var types = value.Value == Area.Health ? HealthTemplates.CustomTypes : TrackItemService.AllowedTypes(value.Value);
 		var previous = SelectedMeasureType?.Value;
 		MeasureTypes.Clear();
-		foreach (var type in TrackItemService.AllowedTypes(value.Value))
+		foreach (var type in types)
 			MeasureTypes.Add(new Choice<MeasureType>(type, DisplayNames.Of(type)));
 
 		SelectedMeasureType = MeasureTypes.FirstOrDefault(c => c.Value == previous) ?? MeasureTypes[0];
 
+		// Alan değişince hazır kalem seçimi sıfırlanır; Sağlık'ta form bir seçim yapılana kadar gizli kalır.
+		_template = null;
+		HasHealthChoice = false;
+		HealthChoices.Clear();
+		OnPropertyChanged(nameof(IsHealth));
+		OnPropertyChanged(nameof(ShowForm));
+		NotifyTypeDependents();
+
 		_ = RefreshCapacityAsync(value.Value);
+	}
+
+	// --- Sağlık: hazır kalemler ---
+
+	public bool IsHealth => SelectedArea?.Value == Area.Health;
+
+	/// <summary>7 hazır sağlık kalemi ve sonda "Kendi kalemin".</summary>
+	public ObservableCollection<HealthChoice> HealthChoices { get; } = [];
+
+	/// <summary>Seçili hazır kalem; null ise ya henüz seçim yok ya da "Kendi kalemin" seçili.</summary>
+	private ItemTemplate? _template;
+
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(ShowForm))]
+	public partial bool HasHealthChoice { get; set; }
+
+	/// <summary>Sağlık'ta form, bir hazır kalem ya da "Kendi kalemin" seçilene kadar gizlidir.</summary>
+	public bool ShowForm => !IsHealth || HasHealthChoice;
+
+	public bool ShowTypePicker => _template is null;
+
+	public bool ShowTemplateType => _template is not null;
+
+	/// <summary>Hazır kalemde tip değiştirilemez; seçim kutusu yerine yazı olarak gösterilir.</summary>
+	public string TemplateTypeText => _template is null ? "" : DisplayNames.Of(_template.MeasureType);
+
+	public string NamePlaceholder => CurrentType == MeasureType.Medicine ? "İlacın adı" : "Örn. Su, Baş ağrısı";
+
+	private MeasureType? CurrentType => _template?.MeasureType ?? SelectedMeasureType?.Value;
+
+	private void NotifyTypeDependents()
+	{
+		foreach (var name in new[] { nameof(ShowUnit), nameof(ShowDose), nameof(ShowBloodPressureUnit), nameof(ShowEmojiPreview),
+			nameof(ShowListOptions), nameof(ShowTypePicker), nameof(ShowTemplateType), nameof(TemplateTypeText), nameof(NamePlaceholder) })
+			OnPropertyChanged(name);
+	}
+
+	partial void OnSelectedMeasureTypeChanged(Choice<MeasureType>? value) => OnPropertyChanged(nameof(NamePlaceholder));
+
+	private void BuildHealthChoices(IReadOnlyCollection<TrackItem> active)
+	{
+		HealthChoices.Clear();
+		foreach (var template in HealthTemplates.All)
+		{
+			// Aynı adla aktif kalem varsa yeniden eklenemez; ilaçta her ilaç ayrı kalem olduğu için hep seçilebilir.
+			var added = !template.NameFromUser
+				&& active.Any(i => string.Equals(i.Name, template.Name, StringComparison.CurrentCultureIgnoreCase));
+			HealthChoices.Add(new HealthChoice(template, added ? $"{template.Name} (eklendi)" : template.Name, !added, ChooseHealth));
+		}
+		HealthChoices.Add(new HealthChoice(null, "+ Kendi kalemin", true, ChooseHealth));
+	}
+
+	private void ChooseHealth(HealthChoice choice)
+	{
+		if (!choice.IsAvailable)
+			return;
+		foreach (var c in HealthChoices)
+			c.IsSelected = c == choice;
+
+		_template = choice.Template;
+		HasHealthChoice = true;
+		Dose = "";
+		if (_template is { } t)
+		{
+			Name = t.NameFromUser ? "" : t.Name;
+			Unit = t.Unit ?? "";
+			SelectedFrequency = Frequencies.First(f => f.Value == t.Frequency);
+		}
+		else
+		{
+			Name = "";
+			Unit = "";
+			SelectedMeasureType = MeasureTypes[0];
+		}
+		NotifyTypeDependents();
 	}
 
 	// --- 7 kalem sınırı ---
@@ -149,9 +234,13 @@ public partial class AddItemViewModel : ObservableObject
 	private async Task RefreshCapacityAsync(Area area)
 	{
 		await _database.InitAsync();
-		var count = (await _items.GetActiveItemsAsync(area)).Count;
+		var active = await _items.GetActiveItemsAsync(area);
+		var count = active.Count;
 		if (SelectedArea?.Value != area)
 			return; // bu arada alan değiştiyse eski sonucu yazma
+
+		if (area == Area.Health)
+			BuildHealthChoices(active);
 
 		IsAreaFull = count >= TrackItemService.MaxActiveItemsPerArea;
 		CapacityText = IsAreaFull
@@ -164,14 +253,14 @@ public partial class AddItemViewModel : ObservableObject
 	[RelayCommand(CanExecute = nameof(CanSave))]
 	private async Task SaveAsync()
 	{
-		if (SelectedArea is null || SelectedMeasureType is null || SelectedFrequency is null)
+		if (SelectedArea is null || CurrentType is not { } type || SelectedFrequency is null)
 			return;
 
 		var item = new TrackItem
 		{
 			Name = Name,
 			Area = SelectedArea.Value,
-			MeasureType = SelectedMeasureType.Value,
+			MeasureType = type,
 			Frequency = SelectedFrequency.Value,
 			Unit = ShowUnit && !string.IsNullOrWhiteSpace(Unit) ? Unit.Trim() : null,
 			Dose = ShowDose && !string.IsNullOrWhiteSpace(Dose) ? Dose.Trim() : null,
@@ -197,6 +286,25 @@ public partial class AddItemViewModel : ObservableObject
 public record Choice<T>(T Value, string Label)
 {
 	public override string ToString() => Label;
+}
+
+/// <summary>Sağlık'ta basılabilen hazır kalem çipi; Template boşsa "Kendi kalemin". Seçili rengi her çipte aynıdır.</summary>
+public partial class HealthChoice(ItemTemplate? template, string label, bool isAvailable, Action<HealthChoice> onTap) : ObservableObject
+{
+	public ItemTemplate? Template { get; } = template;
+
+	public string Label { get; } = label;
+
+	/// <summary>Aynı adla zaten eklenmiş hazır kalem soluk görünür ve seçilemez.</summary>
+	public bool IsAvailable { get; } = isAvailable;
+
+	public double ChipOpacity => IsAvailable ? 1 : 0.45;
+
+	[ObservableProperty]
+	public partial bool IsSelected { get; set; }
+
+	[RelayCommand]
+	private void Tap() => onTap(this);
 }
 
 /// <summary>Hazır liste seçimi; Template boşsa "Boş liste".</summary>

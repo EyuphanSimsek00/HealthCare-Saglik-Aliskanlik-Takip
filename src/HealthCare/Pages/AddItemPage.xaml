@@ -6,19 +6,58 @@
              x:DataType="vm:AddItemViewModel"
              Title="Kalem ekle">
 
+    <ContentPage.Resources>
+        <!-- Hazır sağlık kalemi çipi; ana ekrandaki değer çipiyle aynı görünüm. Eklenmiş olan soluk ve seçilemez. -->
+        <DataTemplate x:Key="HealthChip" x:DataType="vm:HealthChoice">
+            <Border StrokeShape="RoundRectangle 14" StrokeThickness="1"
+                    Stroke="{StaticResource CardEdgeDark}" BackgroundColor="{StaticResource PageBackground}"
+                    MinimumWidthRequest="48" HeightRequest="48" Padding="14,0" Margin="0,0,8,8"
+                    Opacity="{Binding ChipOpacity}">
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                        <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding TapCommand}" />
+                </Border.GestureRecognizers>
+                <Label Text="{Binding Label}" FontSize="15" FontFamily="MontserratSemibold"
+                       TextColor="{StaticResource OnPrimary}" HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
+        </DataTemplate>
+    </ContentPage.Resources>
+
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="6">
+            <!-- Alan en üstte: Sağlık'ta form gizliyken de alan değiştirilebilsin. -->
             <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Alan" FontAttributes="Bold" />
+                    <Picker ItemsSource="{Binding Areas}" SelectedItem="{Binding SelectedArea}" Title="Alan seçin" />
+                    <Label Text="{Binding CapacityText}" Style="{StaticResource CardDetail}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Sağlık: önce hazır kalemlerden biri ya da "Kendi kalemin" seçilir, form ondan sonra açılır. -->
+            <Border Style="{StaticResource Card}" IsVisible="{Binding IsHealth}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Hazır kalemler" FontAttributes="Bold" />
+                    <FlexLayout Wrap="Wrap" AlignContent="Start" Margin="0,6,0,0"
+                                BindableLayout.ItemsSource="{Binding HealthChoices}"
+                                BindableLayout.ItemTemplate="{StaticResource HealthChip}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}" IsVisible="{Binding ShowForm}">
             <VerticalStackLayout Spacing="6">
             <Label Text="Ad" FontAttributes="Bold" />
-            <Entry Text="{Binding Name}" Placeholder="Örn. Su, Baş ağrısı" MaxLength="40" />
-
-            <Label Text="Alan" FontAttributes="Bold" Margin="0,12,0,0" />
-            <Picker ItemsSource="{Binding Areas}" SelectedItem="{Binding SelectedArea}" Title="Alan seçin" />
-            <Label Text="{Binding CapacityText}" Style="{StaticResource CardDetail}" />
+            <Entry Text="{Binding Name}" Placeholder="{Binding NamePlaceholder}" MaxLength="40" />
 
             <Label Text="Ölçüm tipi" FontAttributes="Bold" Margin="0,12,0,0" />
-            <Picker ItemsSource="{Binding MeasureTypes}" SelectedItem="{Binding SelectedMeasureType}" Title="Ölçüm tipi seçin" />
+            <Picker ItemsSource="{Binding MeasureTypes}" SelectedItem="{Binding SelectedMeasureType}" Title="Ölçüm tipi seçin"
+                    IsVisible="{Binding ShowTypePicker}" />
+            <Label Text="{Binding TemplateTypeText}" FontSize="16" IsVisible="{Binding ShowTemplateType}" />
 
             <!-- Tipe göre açılan alanlar -->
             <VerticalStackLayout IsVisible="{Binding ShowUnit}" Spacing="6" Margin="0,6,0,0">
@@ -78,7 +117,7 @@
             </VerticalStackLayout>
             </Border>
 
-            <Button Text="Kaydet" Command="{Binding SaveCommand}" Margin="0,24,0,0" />
+            <Button Text="Kaydet" Command="{Binding SaveCommand}" Margin="0,24,0,0" IsVisible="{Binding ShowForm}" />
         </VerticalStackLayout>
     </ScrollView>
 
