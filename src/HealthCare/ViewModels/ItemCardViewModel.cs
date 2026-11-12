@@ -76,8 +76,8 @@ public partial class ItemCardViewModel : ObservableObject
 
 	// --- Hangi giriş gösterilir ---
 
-	/// <summary>Tansiyon ve ilaç girişi Faz 7 adım 2-3te eklenecek.</summary>
-	public bool IsSupported => Item.MeasureType is not (MeasureType.BloodPressure or MeasureType.Medicine);
+	/// <summary>İlaç girişi Faz 7 adım 3'te eklenecek.</summary>
+	public bool IsSupported => Item.MeasureType is not MeasureType.Medicine;
 
 	public bool IsList => Item.MeasureType == MeasureType.List;
 
@@ -90,6 +90,8 @@ public partial class ItemCardViewModel : ObservableObject
 	public bool ShowText => IsSupported && Item.MeasureType == MeasureType.Text;
 
 	public bool ShowDuration => IsSupported && Item.MeasureType == MeasureType.Duration;
+
+	public bool ShowBloodPressure => IsSupported && Item.MeasureType == MeasureType.BloodPressure;
 
 	public bool ShowPeriods => IsSupported && Periods.Count > 0;
 
@@ -147,6 +149,17 @@ public partial class ItemCardViewModel : ObservableObject
 			option.IsSelected = option.Value == value;
 		_changed();
 	}
+
+	/// <summary>Tansiyonun büyük ve küçük değeri; iki ayrı kutuda yazılır.</summary>
+	[ObservableProperty]
+	public partial string BpHighText { get; set; } = "";
+
+	[ObservableProperty]
+	public partial string BpLowText { get; set; } = "";
+
+	partial void OnBpHighTextChanged(string value) => _changed();
+
+	partial void OnBpLowTextChanged(string value) => _changed();
 
 	partial void OnNumberTextChanged(string value) => _changed();
 
@@ -298,6 +311,16 @@ public partial class ItemCardViewModel : ObservableObject
 						return false;
 					return _saved is null || !TryParseNumber(text, out var number) || number != _saved.NumberValue;
 
+				case MeasureType.BloodPressure:
+					// Tek kutu dolu olsa da Kaydet görünür; eksik değer kayıt sırasında açıklamayla bildirilir.
+					var high = BpHighText.Trim();
+					var low = BpLowText.Trim();
+					if (high.Length == 0 && low.Length == 0)
+						return false;
+					return _saved is null
+						|| !TryParseNumber(high, out var h) || !TryParseNumber(low, out var l)
+						|| h != _saved.NumberValue || l != _saved.Number2Value;
+
 				case MeasureType.Text:
 					var trimmed = TextValue.Trim();
 					return trimmed.Length > 0 && trimmed != _saved?.TextValue;
@@ -331,6 +354,12 @@ public partial class ItemCardViewModel : ObservableObject
 				if (!TryParseNumber(NumberText.Trim(), out var number))
 					throw new RuleViolationException("Geçerli bir sayı girilmelidir (ör. 7 ya da 7,5).");
 				entry.NumberValue = number;
+				break;
+			case MeasureType.BloodPressure:
+				if (!TryParseNumber(BpHighText.Trim(), out var high) || !TryParseNumber(BpLowText.Trim(), out var low))
+					throw new RuleViolationException("Tansiyon için büyük ve küçük değer girilmelidir.");
+				entry.NumberValue = high;
+				entry.Number2Value = low;
 				break;
 			case MeasureType.Text:
 				entry.TextValue = TextValue;
@@ -371,6 +400,9 @@ public partial class ItemCardViewModel : ObservableObject
 		SelectedValue = Options.Count > 0 && !IsList ? entry.NumberValue : null;
 		NumberText = entry.NumberValue is { } n && Item.MeasureType == MeasureType.Number ? n.ToString(Turkish) : "";
 		TextValue = Item.MeasureType == MeasureType.Text ? entry.TextValue ?? "" : "";
+		var isBloodPressure = Item.MeasureType == MeasureType.BloodPressure;
+		BpHighText = isBloodPressure ? entry.NumberValue?.ToString(Turkish) ?? "" : "";
+		BpLowText = isBloodPressure ? entry.Number2Value?.ToString(Turkish) ?? "" : "";
 		if (IsList)
 		{
 			var ids = EntryService.ParseListValue(entry.TextValue);
@@ -391,6 +423,8 @@ public partial class ItemCardViewModel : ObservableObject
 		IsDurationPickerOpen = true;
 		SelectedValue = null;
 		NumberText = "";
+		BpHighText = "";
+		BpLowText = "";
 		TextValue = "";
 		SetDuration(0, 0);
 		if (IsList)

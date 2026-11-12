@@ -51,6 +51,16 @@
             <Label Grid.Column="1" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
         </Grid>
 
+        <!-- Tansiyon: büyük / küçük, birim mmHg. Değer hakkında renk ya da etiket yok. -->
+        <Grid ColumnDefinitions="*,Auto,*,Auto" ColumnSpacing="8" Margin="0,6,0,0" IsVisible="{Binding ShowBloodPressure}">
+            <Entry Text="{Binding BpHighText}" Keyboard="Numeric" Placeholder="Büyük" MaxLength="5"
+                   SemanticProperties.Description="Tansiyon büyük değer" />
+            <Label Grid.Column="1" Text="/" FontSize="22" VerticalOptions="Center" />
+            <Entry Grid.Column="2" Text="{Binding BpLowText}" Keyboard="Numeric" Placeholder="Küçük" MaxLength="5"
+                   SemanticProperties.Description="Tansiyon küçük değer" />
+            <Label Grid.Column="3" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
+        </Grid>
+
         <!-- Süre: değer yokken tekerlek açık; seçilip onaylanınca kapanır ve yazı olarak görünür (dakika 5'er). -->
         <VerticalStackLayout IsVisible="{Binding ShowDuration}" Spacing="4" Margin="0,6,0,0">
             <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowDurationText}">
