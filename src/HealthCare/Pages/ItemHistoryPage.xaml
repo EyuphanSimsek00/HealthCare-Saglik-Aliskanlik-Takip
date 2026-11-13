@@ -17,6 +17,52 @@
                 </VerticalStackLayout>
             </Border>
 
+            <!-- Grafik: tek nötr renk; normal aralık, iyi/kötü rengi ya da etiket yok. Not/Yazı kalemlerinde gizli. -->
+            <Border Style="{StaticResource Card}" IsVisible="{Binding HasChart}">
+                <VerticalStackLayout Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="{Binding ChartRange}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
+                        <!-- Seçili aralığın zemini dolu, diğeri soluk (ana ekrandaki Günlük/Sağlık seçicisiyle aynı). -->
+                        <HorizontalStackLayout Grid.Column="1" Spacing="4">
+                            <Border StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="12,4"
+                                    BackgroundColor="Transparent" Opacity="0.6"
+                                    SemanticProperties.Description="Son 7 günü göster">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsSevenDays}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                        <Setter Property="Opacity" Value="1" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectRangeCommand}" CommandParameter="7" />
+                                </Border.GestureRecognizers>
+                                <Label Text="7 gün" FontFamily="MontserratSemibold" TextColor="{StaticResource OnPrimary}" />
+                            </Border>
+                            <Border StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="12,4"
+                                    BackgroundColor="Transparent" Opacity="0.6"
+                                    SemanticProperties.Description="Son 30 günü göster">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsThirtyDays}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                        <Setter Property="Opacity" Value="1" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectRangeCommand}" CommandParameter="30" />
+                                </Border.GestureRecognizers>
+                                <Label Text="30 gün" FontFamily="MontserratSemibold" TextColor="{StaticResource OnPrimary}" />
+                            </Border>
+                        </HorizontalStackLayout>
+                    </Grid>
+
+                    <GraphicsView Drawable="{Binding Chart}" HeightRequest="200" IsVisible="{Binding HasChartData}" />
+                    <Label Text="Bu aralıkta kayıt yok." Style="{StaticResource CardDetail}" IsVisible="{Binding ChartIsEmpty}" />
+                    <!-- Tansiyonun iki çizgisi renkle değil çizgi biçimiyle ayrılır. -->
+                    <Label Text="● Büyük (düz çizgi)   ○ Küçük (kesikli çizgi)" Style="{StaticResource CardDetail}" FontSize="13"
+                           IsVisible="{Binding IsBloodPressure}" />
+                </VerticalStackLayout>
+            </Border>
+
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="Bu kalemde kayıt yok." Style="{StaticResource CardDetail}" IsVisible="{Binding IsEmpty}" />

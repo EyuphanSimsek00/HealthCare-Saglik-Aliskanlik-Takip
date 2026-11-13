@@ -5,16 +5,21 @@ using HealthCare.Core.Data;
 using HealthCare.Core.Models;
 using HealthCare.Core.Services;
 using HealthCare.Pages;
+using HealthCare.Views;
 using Entry = HealthCare.Core.Models.Entry;
 
 namespace HealthCare.ViewModels;
 
 /// <summary>
 /// Kalem geçmişi: seçilen kalemin bütün kayıtları gün gün, en yeni üstte. Pasif kalemler de seçilebilir
-/// (eski kayıtlarına ulaşmak için). Kayda dokununca Kaydı düzelt açılır. Grafik Faz 8'de.
+/// (eski kayıtlarına ulaşmak için). Kayda dokununca Kaydı düzelt açılır. Listenin üstünde kalemin
+/// son 7 ya da 30 gününün grafiği var.
 /// </summary>
-public partial class ItemHistoryViewModel(HealthCareDatabase database, TrackItemService items, EntryService entries) : ObservableObject
+public partial class ItemHistoryViewModel(
+	HealthCareDatabase database, TrackItemService items, EntryService entries, ChartService charts) : ObservableObject
 {
+	private static readonly System.Globalization.CultureInfo Turkish = new("tr-TR");
+
 	public ObservableCollection<Choice<TrackItem>> Items { get; } = [];
 
 	public ObservableCollection<ItemHistoryRowViewModel> Rows { get; } = [];
@@ -25,7 +30,63 @@ public partial class ItemHistoryViewModel(HealthCareDatabase database, TrackItem
 	[ObservableProperty]
 	public partial bool IsEmpty { get; set; }
 
+	// Aralık seçimi yalnızca bu sayfa açıkken hatırlanır; sayfa her açılışta 30 günle gelir.
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(IsSevenDays), nameof(IsThirtyDays))]
+	public partial int ChartDays { get; set; } = ChartService.DefaultDays;
+
+	public bool IsSevenDays => ChartDays == 7;
+
+	public bool IsThirtyDays => ChartDays == 30;
+
+	/// <summary>GraphicsView'a verilen çizim; veri değişince yeni örnek atanır ve grafik yeniden çizilir.</summary>
+	[ObservableProperty]
+	public partial ChartDrawable? Chart { get; set; }
+
+	/// <summary>Kalemin grafiği var mı (Not/Yazı kalemlerinde yok).</summary>
+	[ObservableProperty]
+	public partial bool HasChart { get; set; }
+
+	/// <summary>Grafik çizilecek kayıt var mı; yoksa "Bu aralıkta kayıt yok" yazar.</summary>
+	[ObservableProperty]
+	public partial bool HasChartData { get; set; }
+
+	[ObservableProperty]
+	public partial bool ChartIsEmpty { get; set; }
+
+	[ObservableProperty]
+	public partial bool IsBloodPressure { get; set; }
+
+	[ObservableProperty]
+	public partial string ChartRange { get; set; } = "";
+
 	partial void OnSelectedItemChanged(Choice<TrackItem>? value) => _ = LoadRowsAsync();
+
+	[RelayCommand]
+	private async Task SelectRangeAsync(string days)
+	{
+		ChartDays = int.Parse(days, System.Globalization.CultureInfo.InvariantCulture);
+		await LoadChartAsync();
+	}
+
+	private async Task LoadChartAsync()
+	{
+		if (SelectedItem?.Value is not { } item)
+		{
+			HasChart = HasChartData = ChartIsEmpty = false;
+			Chart = null;
+			return;
+		}
+
+		var data = await charts.GetChartAsync(item.Id, ChartDays);
+		// Şerit ve liste grafikleri sonraki adımlarda; şimdilik yalnızca çizgi grafiği gösterilir.
+		HasChart = data.Kind == ChartKind.Line;
+		HasChartData = HasChart && !data.IsEmpty;
+		ChartIsEmpty = HasChart && data.IsEmpty;
+		IsBloodPressure = item.MeasureType == MeasureType.BloodPressure;
+		ChartRange = $"{data.From.ToString("d MMMM", Turkish)} – {data.To.ToString("d MMMM", Turkish)}";
+		Chart = new ChartDrawable(data, item.MeasureType);
+	}
 
 	public async Task LoadAsync()
 	{
@@ -51,6 +112,7 @@ public partial class ItemHistoryViewModel(HealthCareDatabase database, TrackItem
 
 	private async Task LoadRowsAsync()
 	{
+		await LoadChartAsync();
 		Rows.Clear();
 		if (SelectedItem?.Value is not { } item)
 		{
@@ -73,6 +135,9 @@ public partial class ItemHistoryViewModel(HealthCareDatabase database, TrackItem
 			previousDay = entry.Date;
 		}
 		IsEmpty = Rows.Count == 0;
+		// Hiç kaydı olmayan kalemde aşağıdaki "Bu kalemde kayıt yok." yeterli; grafik kartı ikinci bir boş mesaj göstermesin.
+		if (IsEmpty)
+			HasChart = false;
 	}
 
 	[RelayCommand]
