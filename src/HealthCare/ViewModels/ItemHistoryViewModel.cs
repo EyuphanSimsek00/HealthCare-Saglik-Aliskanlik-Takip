@@ -87,16 +87,17 @@ public partial class ItemHistoryViewModel(
 		}
 
 		var data = await charts.GetChartAsync(item.Id, ChartDays);
-		// Liste grafiği sonraki adımda; şimdilik çizgi ve şerit gösterilir.
-		HasChart = data.Kind is ChartKind.Line or ChartKind.DayStrip;
+		HasChart = data.Kind != ChartKind.None;
 		HasChartData = HasChart && !data.IsEmpty;
 		ChartIsEmpty = HasChart && data.IsEmpty;
-		ChartHeight = data.Kind == ChartKind.DayStrip ? 110 : 200;
-		ChartLegend = item.MeasureType switch
+		ChartHeight = ChartDrawable.HeightFor(data);
+		// Açıklama yalnızca grafik çizildiğinde; "Bu aralıkta kayıt yok" altında anlamsız kalır.
+		ChartLegend = !HasChartData ? "" : item.MeasureType switch
 		{
 			MeasureType.BloodPressure => "● Büyük (düz çizgi)   ○ Küçük (kesikli çizgi)",
 			MeasureType.YesNo => "● Var   ○ Yok   Boş gün: kayıt yok",
 			MeasureType.Medicine => "● Alındı   ○ Alınmadı   Boş gün: kayıt yok",
+			MeasureType.List => "Bu aralıkta her seçeneğin kaç kez seçildiği",
 			_ => "",
 		};
 		ChartRange = $"{data.From.ToString("d MMMM", Turkish)} – {data.To.ToString("d MMMM", Turkish)}";

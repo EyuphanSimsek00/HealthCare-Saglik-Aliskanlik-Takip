@@ -25,11 +25,19 @@ public class ChartDrawable(ChartData data, MeasureType type) : IDrawable
     private const float PointRadius = 3.5f;
     private const float VerticalInset = 12; // eksenin uç çizgileriyle kart kenarı arası
     private const float StripRadius = 6;    // şeritte nokta (30 günde sütun ~24 nokta geniş)
+    private const float OptionRowHeight = 32; // liste grafiğinde bir seçenek satırı
+    private static readonly Color TextColor = Color.FromArgb("#1F2618");
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
-        if (data.IsEmpty || data.Kind is not (ChartKind.Line or ChartKind.DayStrip))
+        if (data.IsEmpty || data.Kind == ChartKind.None)
             return;
+
+        if (data.Kind == ChartKind.OptionCounts)
+        {
+            DrawOptionCounts(canvas, dirtyRect);
+            return;
+        }
 
         var plot = new RectF(LeftAxis, Top, dirtyRect.Width - LeftAxis - Right, dirtyRect.Height - Top - BottomAxis);
         if (plot.Width <= 0 || plot.Height <= 0)
@@ -130,6 +138,51 @@ public class ChartDrawable(ChartData data, MeasureType type) : IDrawable
                 canvas.FillCircle(center, radius);
                 canvas.DrawCircle(center, radius);
             }
+        }
+    }
+
+    /// <summary>Grafiğin yüksekliği: liste çubuklarında seçenek sayısına göre büyür.</summary>
+    public static double HeightFor(ChartData data) => data.Kind switch
+    {
+        ChartKind.OptionCounts => Math.Max(1, data.Options.Count) * OptionRowHeight,
+        ChartKind.DayStrip => 110,
+        _ => 200,
+    };
+
+    /// <summary>
+    /// Liste: her seçenek bir satır; solda adı, sağda seçilme sayısı kadar uzun bir çubuk ve sayı.
+    /// En çok seçilen çubuk en uzundur; çubuklar aynı renktedir, hiçbir seçenek öne çıkarılmaz.
+    /// </summary>
+    private void DrawOptionCounts(ICanvas canvas, RectF rect)
+    {
+        var labelWidth = rect.Width * 0.38f;
+        const float countWidth = 32;
+        var barLeft = labelWidth + 8;
+        var barMaxWidth = rect.Width - barLeft - countWidth;
+        var most = Math.Max(1, data.Options.Max(o => o.Count));
+
+        canvas.FontSize = 13;
+        for (var i = 0; i < data.Options.Count; i++)
+        {
+            var option = data.Options[i];
+            var top = i * OptionRowHeight;
+            var label = option.IsActive ? option.Text : $"{option.Text} (pasif)";
+
+            canvas.FontColor = LabelColor;
+            canvas.DrawString(label, 0, top, labelWidth, OptionRowHeight,
+                HorizontalAlignment.Left, VerticalAlignment.Center, TextFlow.ClipBounds);
+
+            // Seçilmemiş seçenekte çubuk yok, yalnızca 0 yazar.
+            var barWidth = barMaxWidth * option.Count / most;
+            if (barWidth > 0)
+            {
+                canvas.FillColor = LineColor;
+                canvas.FillRoundedRectangle(barLeft, top + 8, barWidth, OptionRowHeight - 16, 3);
+            }
+
+            canvas.FontColor = TextColor;
+            canvas.DrawString(option.Count.ToString(Turkish), barLeft + barWidth + 6, top, countWidth, OptionRowHeight,
+                HorizontalAlignment.Left, VerticalAlignment.Center);
         }
     }
 
