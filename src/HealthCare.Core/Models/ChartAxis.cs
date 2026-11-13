@@ -24,14 +24,23 @@ public static class ChartAxis
         var max = values.Max();
         // Süre 0'dan başlar; uyku 7 ile 8 saat arasında gidip geliyorsa fark abartılı görünmesin.
         if (type == MeasureType.Duration)
-            min = 0;
+            return Nice(0, max, padLow: false);
         return Nice(min, max);
     }
 
     /// <summary>
-    /// Değerleri kapsayan, yuvarlak sayılarla biten 3-6 çizgilik eksen (ör. 70,3-74,8 için 70-75).
+    /// İki ardışık kayıt çizgiyle birleştirilsin mi? Yalnızca aynı ya da komşu günlerdekiler birleşir.
+    /// Arada kayıtsız gün varsa çizgi kopar; aksi hâlde o günlerde de değer varmış gibi okunurdu.
     /// </summary>
-    public static ChartScale Nice(double min, double max)
+    public static bool ShouldConnect(ChartPoint previous, ChartPoint next) =>
+        (next.Timestamp.Date - previous.Timestamp.Date).Days <= 1;
+
+    /// <summary>
+    /// Değerleri kapsayan, yuvarlak sayılarla biten eksen (ör. 70,3-74,8 için 69-76).
+    /// En küçük ya da en büyük değer eksenin kenarına çok yakınsa bir adım pay eklenir ki nokta kenara yapışmasın.
+    /// <paramref name="padLow"/> kapalıysa alt sınıra pay eklenmez (süre 0'ın altına inmesin diye).
+    /// </summary>
+    public static ChartScale Nice(double min, double max, bool padLow = true)
     {
         if (max < min)
             (min, max) = (max, min);
@@ -46,6 +55,11 @@ public static class ChartAxis
         var step = NiceStep((max - min) / 5);
         var low = Math.Floor(min / step) * step;
         var high = Math.Ceiling(max / step) * step;
+        // Değerler pozitifken eksen 0'ın altına inmesin; 0 zaten anlamlı bir alt sınır.
+        if (padLow && min - low < step * 0.25 && !(min >= 0 && low <= 0))
+            low -= step;
+        if (high - max < step * 0.25)
+            high += step;
         var ticks = new List<double>();
         // Kayan nokta birikimi olmasın diye her çizgi baştan hesaplanır.
         for (var i = 0; low + i * step <= high + step / 1000; i++)

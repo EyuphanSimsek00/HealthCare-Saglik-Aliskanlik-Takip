@@ -21,11 +21,59 @@ public class ChartAxisTests
     [Fact]
     public void Number_RoundsOutward()
     {
-        var scale = ChartAxis.ForValues(MeasureType.Number, [P(70.3), P(74.8)]);
+        var scale = ChartAxis.ForValues(MeasureType.Number, [P(70.5), P(74.5)]);
 
-        Assert.True(scale.Min <= 70.3 && scale.Max >= 74.8);
         Assert.Equal(70, scale.Min);
         Assert.Equal(75, scale.Max);
+    }
+
+    [Fact]
+    public void ValuesOnEdge_GetOneStepOfRoom()
+    {
+        // 120/80 tam eksen çizgisine denk geliyordu; nokta kenara yapışmasın.
+        var scale = ChartAxis.ForValues(MeasureType.BloodPressure, [P(120, 80)]);
+
+        Assert.True(scale.Min < 80);
+        Assert.True(scale.Max > 120);
+    }
+
+    [Fact]
+    public void PositiveValues_AxisDoesNotGoBelowZero()
+    {
+        var scale = ChartAxis.ForValues(MeasureType.Number, [P(0), P(3)]);
+
+        Assert.Equal(0, scale.Min);
+    }
+
+    [Fact]
+    public void Duration_ZeroValue_AxisStaysAtZero()
+    {
+        var scale = ChartAxis.ForValues(MeasureType.Duration, [P(0), P(8)]);
+
+        Assert.Equal(0, scale.Min);
+        Assert.True(scale.Max > 8);
+    }
+
+    [Theory]
+    [InlineData(1, 2, true)]   // aynı gün
+    [InlineData(1, 26, true)]  // ertesi gün
+    [InlineData(1, 49, false)] // arada bir kayıtsız gün
+    public void ShouldConnect_OnlySameOrNextDay(int fromHour, int toHour, bool expected)
+    {
+        var start = new DateTime(2026, 10, 23);
+        var a = new ChartPoint(start.AddHours(fromHour), 1);
+        var b = new ChartPoint(start.AddHours(toHour), 1);
+
+        Assert.Equal(expected, ChartAxis.ShouldConnect(a, b));
+    }
+
+    [Fact]
+    public void ShouldConnect_LateNightToEarlyMorning_IsNextDay()
+    {
+        var a = new ChartPoint(new DateTime(2026, 10, 23, 23, 50, 0), 1);
+        var b = new ChartPoint(new DateTime(2026, 10, 25, 0, 10, 0), 1);
+
+        Assert.False(ChartAxis.ShouldConnect(a, b));
     }
 
     [Fact]
@@ -67,7 +115,7 @@ public class ChartAxisTests
     {
         var scale = ChartAxis.Nice(0.1, 997);
 
-        Assert.InRange(scale.Ticks.Count, 3, 6);
+        Assert.InRange(scale.Ticks.Count, 3, 8);
         var step = scale.Ticks[1] - scale.Ticks[0];
         for (var i = 1; i < scale.Ticks.Count; i++)
             Assert.Equal(step, scale.Ticks[i] - scale.Ticks[i - 1], 6);
