@@ -55,11 +55,11 @@
                         </HorizontalStackLayout>
                     </Grid>
 
-                    <GraphicsView Drawable="{Binding Chart}" HeightRequest="200" IsVisible="{Binding HasChartData}" />
+                    <GraphicsView Drawable="{Binding Chart}" HeightRequest="{Binding ChartHeight}" IsVisible="{Binding HasChartData}" />
                     <Label Text="Bu aralıkta kayıt yok." Style="{StaticResource CardDetail}" IsVisible="{Binding ChartIsEmpty}" />
-                    <!-- Tansiyonun iki çizgisi renkle değil çizgi biçimiyle ayrılır. -->
-                    <Label Text="● Büyük (düz çizgi)   ○ Küçük (kesikli çizgi)" Style="{StaticResource CardDetail}" FontSize="13"
-                           IsVisible="{Binding IsBloodPressure}" />
+                    <!-- Seriler ve dolu/boş noktalar renkle değil biçimle ayrılır; açıklama bunu anlatır. -->
+                    <Label Text="{Binding ChartLegend}" Style="{StaticResource CardDetail}" FontSize="13"
+                           IsVisible="{Binding HasChartLegend}" />
                 </VerticalStackLayout>
             </Border>
 

@@ -24,22 +24,31 @@ public class ChartDrawable(ChartData data, MeasureType type) : IDrawable
     private const float Right = 8;
     private const float PointRadius = 3.5f;
     private const float VerticalInset = 12; // eksenin uç çizgileriyle kart kenarı arası
+    private const float StripRadius = 6;    // şeritte nokta (30 günde sütun ~24 nokta geniş)
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
-        if (data.Kind != ChartKind.Line || data.IsEmpty)
+        if (data.IsEmpty || data.Kind is not (ChartKind.Line or ChartKind.DayStrip))
             return;
 
         var plot = new RectF(LeftAxis, Top, dirtyRect.Width - LeftAxis - Right, dirtyRect.Height - Top - BottomAxis);
         if (plot.Width <= 0 || plot.Height <= 0)
             return;
 
-        var scale = ChartAxis.ForValues(type, data.Points);
         // Yatay eksen: ilk günün 00:00'ı ile son günün ertesi 00:00'ı; aynı gündeki kayıtlar saatlerine göre dizilir.
         var start = data.From.Date;
         var totalHours = (data.To.Date.AddDays(1) - start).TotalHours;
 
         float X(DateTime t) => plot.Left + (float)((t - start).TotalHours / totalHours) * plot.Width;
+
+        if (data.Kind == ChartKind.DayStrip)
+        {
+            DrawDayAxis(canvas, plot, X);
+            DrawDayStrip(canvas, plot, X);
+            return;
+        }
+
+        var scale = ChartAxis.ForValues(type, data.Points);
         // Eksenin en üst ve en alt çizgisi grafiğin kenarından biraz içeride; 1-5 gibi sabit eksende de nokta kenara yapışmaz.
         var valueTop = plot.Top + VerticalInset;
         var valueHeight = plot.Height - 2 * VerticalInset;
@@ -85,6 +94,42 @@ public class ChartDrawable(ChartData data, MeasureType type) : IDrawable
             canvas.DrawLine(left, plot.Top, left, plot.Bottom);
             canvas.DrawString(day.ToString("dd.MM", Turkish), center - 24, plot.Bottom + 4, 48, BottomAxis - 4,
                 HorizontalAlignment.Center, VerticalAlignment.Top);
+        }
+    }
+
+    /// <summary>
+    /// Var/Yok ve İlaç: her gün bir sütun, o günün kayıtları saat sırasıyla yukarıdan aşağı dizilir.
+    /// Var/Alındı dolu, Yok/Alınmadı içi boş nokta. Kaydı olmayan gün boş kalır ("kayıt yok"; "almadın" değil).
+    /// </summary>
+    private void DrawDayStrip(ICanvas canvas, RectF plot, Func<DateTime, float> x)
+    {
+        var days = data.Points.GroupBy(p => p.Timestamp.Date).ToList();
+        var mostInADay = days.Max(d => d.Count());
+        // Çok kayıtlı günde noktalar sığsın diye aralık daralır; tek kayıtta nokta şeridin ortasında durur.
+        var gap = Math.Min(StripRadius * 3, (plot.Height - 2 * VerticalInset) / mostInADay);
+        // Nokta gün sütunundan taşmasın; 30 günde sütun dar olduğu için komşu günler üst üste binmesin.
+        var columnWidth = plot.Width / ((data.To.Date - data.From.Date).Days + 1);
+        var radius = Math.Min(StripRadius, Math.Min(gap / 2.5f, columnWidth / 2 - 1.5f));
+        var firstY = plot.Center.Y - gap * (mostInADay - 1) / 2;
+
+        // Şeridin yeri belli olsun diye ince bir taban çizgisi.
+        canvas.StrokeColor = GridColor;
+        canvas.StrokeSize = 1;
+        canvas.DrawLine(plot.Left, plot.Center.Y, plot.Right, plot.Center.Y);
+
+        canvas.StrokeColor = LineColor;
+        canvas.StrokeSize = radius < 4 ? 1.5f : 2;
+        foreach (var day in days)
+        {
+            var cx = x(day.Key.AddHours(12));
+            var i = 0;
+            foreach (var p in day)
+            {
+                var center = new PointF(cx, firstY + gap * i++);
+                canvas.FillColor = p.Value == 1 ? LineColor : Background;
+                canvas.FillCircle(center, radius);
+                canvas.DrawCircle(center, radius);
+            }
         }
     }
 

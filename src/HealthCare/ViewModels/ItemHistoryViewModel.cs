@@ -54,8 +54,16 @@ public partial class ItemHistoryViewModel(
 	[ObservableProperty]
 	public partial bool ChartIsEmpty { get; set; }
 
+	/// <summary>Grafiğin altındaki açıklama (tansiyonun iki çizgisi, şeritteki dolu/boş nokta); yoksa boş.</summary>
 	[ObservableProperty]
-	public partial bool IsBloodPressure { get; set; }
+	[NotifyPropertyChangedFor(nameof(HasChartLegend))]
+	public partial string ChartLegend { get; set; } = "";
+
+	public bool HasChartLegend => ChartLegend.Length > 0;
+
+	/// <summary>Şerit yalnızca noktalardan oluştuğu için çizgi grafikten alçak.</summary>
+	[ObservableProperty]
+	public partial double ChartHeight { get; set; } = 200;
 
 	[ObservableProperty]
 	public partial string ChartRange { get; set; } = "";
@@ -79,11 +87,18 @@ public partial class ItemHistoryViewModel(
 		}
 
 		var data = await charts.GetChartAsync(item.Id, ChartDays);
-		// Şerit ve liste grafikleri sonraki adımlarda; şimdilik yalnızca çizgi grafiği gösterilir.
-		HasChart = data.Kind == ChartKind.Line;
+		// Liste grafiği sonraki adımda; şimdilik çizgi ve şerit gösterilir.
+		HasChart = data.Kind is ChartKind.Line or ChartKind.DayStrip;
 		HasChartData = HasChart && !data.IsEmpty;
 		ChartIsEmpty = HasChart && data.IsEmpty;
-		IsBloodPressure = item.MeasureType == MeasureType.BloodPressure;
+		ChartHeight = data.Kind == ChartKind.DayStrip ? 110 : 200;
+		ChartLegend = item.MeasureType switch
+		{
+			MeasureType.BloodPressure => "● Büyük (düz çizgi)   ○ Küçük (kesikli çizgi)",
+			MeasureType.YesNo => "● Var   ○ Yok   Boş gün: kayıt yok",
+			MeasureType.Medicine => "● Alındı   ○ Alınmadı   Boş gün: kayıt yok",
+			_ => "",
+		};
 		ChartRange = $"{data.From.ToString("d MMMM", Turkish)} – {data.To.ToString("d MMMM", Turkish)}";
 		Chart = new ChartDrawable(data, item.MeasureType);
 	}
