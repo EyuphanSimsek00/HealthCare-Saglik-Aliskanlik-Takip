@@ -29,6 +29,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton(_ => new HealthCareDatabase(databasePath));
 		builder.Services.AddSingleton<TrackItemService>();
 		builder.Services.AddSingleton<EntryService>();
+		builder.Services.AddSingleton<ChartService>();
 		builder.Services.AddSingleton<AppSettings>();
 
 		builder.Services.AddTransient<TodayPage>();
