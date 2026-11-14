@@ -70,7 +70,8 @@ public class HourMinuteWheel : ContentView
 		_minuteEntry.Unfocused += (_, _) => ApplyKeyboard();
 		_hourEntry.Completed += (_, _) => ApplyKeyboard();
 		_minuteEntry.Completed += (_, _) => ApplyKeyboard();
-		_keyboardHint = new Label { FontSize = 13, TextColor = (Color)Application.Current!.Resources["TextSecondary"] };
+		// Boş Label Android'de yine bir satır yer kaplıyor; uyarı yalnızca metni varken görünür.
+		_keyboardHint = new Label { FontSize = 13, TextColor = (Color)Application.Current!.Resources["TextSecondary"], IsVisible = false };
 		_keyboard = new HorizontalStackLayout
 		{
 			Spacing = 6,
@@ -170,7 +171,7 @@ public class HourMinuteWheel : ContentView
 		}
 		_keyboard.IsVisible = toKeyboard;
 		_wheels.IsVisible = !toKeyboard;
-		_keyboardHint.Text = "";
+		SetHint("");
 		_toggle.Text = toKeyboard ? "Tekerlekle seç" : "Klavyeyle gir";
 		if (toKeyboard)
 		{
@@ -188,7 +189,7 @@ public class HourMinuteWheel : ContentView
 		var minutesOk = int.TryParse(_minuteEntry.Text, out var m) && m >= 0 && m <= 59;
 		if (hoursOk && minutesOk)
 		{
-			_keyboardHint.Text = "";
+			SetHint("");
 			_applying = true;
 			Hours = h;
 			Minutes = m;
@@ -196,13 +197,19 @@ public class HourMinuteWheel : ContentView
 			return;
 		}
 
-		_keyboardHint.Text = $"Saat 0-{MaxHours}, dakika 0-59 arasında olmalıdır.";
+		SetHint($"Saat 0-{MaxHours}, dakika 0-59 arasında olmalıdır.");
 		// Yazım sırasında uygulanmış ara değer (ör. "25" yazılırken "2") kaydedilmesin.
 		_applying = true;
 		(Hours, Minutes) = _beforeKeyboard;
 		_applying = false;
 		if (revertInvalid)
 			SyncFromValues();
+	}
+
+	private void SetHint(string text)
+	{
+		_keyboardHint.Text = text;
+		_keyboardHint.IsVisible = text.Length > 0;
 	}
 
 	private static Label Suffix() =>
