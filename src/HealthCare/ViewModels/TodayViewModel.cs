@@ -186,7 +186,16 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		await LoadAsync();
 	}
 
-	private void RefreshHasChanges() => HasChanges = Cards.Any(c => c.HasChange);
+	private void RefreshHasChanges()
+	{
+		var pending = Cards.Count(c => c.HasChange);
+		PendingText = $"{pending} kalem kaydedilmedi";
+		HasChanges = pending > 0;
+	}
+
+	/// <summary>Alt çubukta kaç kalemin kaydedilmeyi beklediği.</summary>
+	[ObservableProperty]
+	public partial string PendingText { get; set; } = "";
 
 	[RelayCommand]
 	private void OpenMenu() => Shell.Current.FlyoutIsPresented = true;
