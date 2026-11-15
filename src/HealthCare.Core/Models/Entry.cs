@@ -29,4 +29,14 @@ public class Entry
 
     /// <summary>Yalnızca periyotlu kalemlerde dolu.</summary>
     public DayPeriod? Period { get; set; }
+
+    /// <summary>
+    /// Ana ekrandan değeri değiştirildiyse o an; hiç değiştirilmediyse boş. Arayüz buna bakıp saatin yanına
+    /// "güncellendi" yazar. Boş bırakılabilir olması bilerek: eski veri tabanına sütun eklenince eski kayıtlar
+    /// boş gelir ve "güncellenmedi" sayılır, ayrıca bir taşıma adımı gerekmez.
+    /// </summary>
+    public DateTime? UpdatedAt { get; set; }
+
+    [Ignore]
+    public bool IsUpdated => UpdatedAt is not null;
 }

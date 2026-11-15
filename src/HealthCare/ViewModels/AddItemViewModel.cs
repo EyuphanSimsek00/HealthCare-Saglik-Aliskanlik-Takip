@@ -136,33 +136,30 @@ public partial class AddItemViewModel : ObservableObject
 
 		SelectedMeasureType = MeasureTypes.FirstOrDefault(c => c.Value == previous) ?? MeasureTypes[0];
 
-		// Alan değişince hazır kalem seçimi sıfırlanır; Sağlık'ta form bir seçim yapılana kadar gizli kalır.
+		// Alan değişince hazır kalem seçimi sıfırlanır; form bir seçim yapılana kadar gizli kalır.
 		_template = null;
-		HasHealthChoice = false;
-		HealthChoices.Clear();
-		OnPropertyChanged(nameof(IsHealth));
+		HasReadyChoice = false;
+		ReadyChoices.Clear();
 		OnPropertyChanged(nameof(ShowForm));
 		NotifyTypeDependents();
 
 		_ = RefreshCapacityAsync(value.Value);
 	}
 
-	// --- Sağlık: hazır kalemler ---
+	// --- Hazır kalemler (iki alanda da; 2026-11-16'ya kadar yalnızca Sağlık'taydı) ---
 
-	public bool IsHealth => SelectedArea?.Value == Area.Health;
-
-	/// <summary>7 hazır sağlık kalemi ve sonda "Kendi kalemin".</summary>
-	public ObservableCollection<HealthChoice> HealthChoices { get; } = [];
+	/// <summary>Seçili alanın hazır kalemleri ve sonda "Kendi kalemin".</summary>
+	public ObservableCollection<ReadyChoice> ReadyChoices { get; } = [];
 
 	/// <summary>Seçili hazır kalem; null ise ya henüz seçim yok ya da "Kendi kalemin" seçili.</summary>
 	private ItemTemplate? _template;
 
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(ShowForm))]
-	public partial bool HasHealthChoice { get; set; }
+	public partial bool HasReadyChoice { get; set; }
 
-	/// <summary>Sağlık'ta form, bir hazır kalem ya da "Kendi kalemin" seçilene kadar gizlidir.</summary>
-	public bool ShowForm => !IsHealth || HasHealthChoice;
+	/// <summary>Form, bir hazır kalem ya da "Kendi kalemin" seçilene kadar gizlidir.</summary>
+	public bool ShowForm => HasReadyChoice;
 
 	public bool ShowTypePicker => _template is null;
 
@@ -184,28 +181,28 @@ public partial class AddItemViewModel : ObservableObject
 
 	partial void OnSelectedMeasureTypeChanged(Choice<MeasureType>? value) => OnPropertyChanged(nameof(NamePlaceholder));
 
-	private void BuildHealthChoices(IReadOnlyCollection<TrackItem> active)
+	private void BuildReadyChoices(Area area, IReadOnlyCollection<TrackItem> active)
 	{
-		HealthChoices.Clear();
-		foreach (var template in HealthTemplates.All)
+		ReadyChoices.Clear();
+		foreach (var template in area == Area.Health ? HealthTemplates.All : DailyTemplates.All)
 		{
 			// Aynı adla aktif kalem varsa yeniden eklenemez; ilaçta her ilaç ayrı kalem olduğu için hep seçilebilir.
 			var added = !template.NameFromUser
 				&& active.Any(i => string.Equals(i.Name, template.Name, StringComparison.CurrentCultureIgnoreCase));
-			HealthChoices.Add(new HealthChoice(template, added ? $"{template.Name} (eklendi)" : template.Name, !added, ChooseHealth));
+			ReadyChoices.Add(new ReadyChoice(template, added ? $"{template.Name} (eklendi)" : template.Name, !added, ChooseReady));
 		}
-		HealthChoices.Add(new HealthChoice(null, "+ Kendi kalemin", true, ChooseHealth));
+		ReadyChoices.Add(new ReadyChoice(null, "+ Kendi kalemin", true, ChooseReady));
 	}
 
-	private void ChooseHealth(HealthChoice choice)
+	private void ChooseReady(ReadyChoice choice)
 	{
 		if (!choice.IsAvailable)
 			return;
-		foreach (var c in HealthChoices)
+		foreach (var c in ReadyChoices)
 			c.IsSelected = c == choice;
 
 		_template = choice.Template;
-		HasHealthChoice = true;
+		HasReadyChoice = true;
 		Dose = "";
 		if (_template is { } t)
 		{
@@ -239,8 +236,7 @@ public partial class AddItemViewModel : ObservableObject
 		if (SelectedArea?.Value != area)
 			return; // bu arada alan değiştiyse eski sonucu yazma
 
-		if (area == Area.Health)
-			BuildHealthChoices(active);
+		BuildReadyChoices(area, active);
 
 		IsAreaFull = count >= TrackItemService.MaxActiveItemsPerArea;
 		CapacityText = IsAreaFull
@@ -288,8 +284,8 @@ public record Choice<T>(T Value, string Label)
 	public override string ToString() => Label;
 }
 
-/// <summary>Sağlık'ta basılabilen hazır kalem çipi; Template boşsa "Kendi kalemin". Seçili rengi her çipte aynıdır.</summary>
-public partial class HealthChoice(ItemTemplate? template, string label, bool isAvailable, Action<HealthChoice> onTap) : ObservableObject
+/// <summary>Kalem ekle'de basılabilen hazır kalem çipi; Template boşsa "Kendi kalemin". Seçili rengi her çipte aynıdır.</summary>
+public partial class ReadyChoice(ItemTemplate? template, string label, bool isAvailable, Action<ReadyChoice> onTap) : ObservableObject
 {
 	public ItemTemplate? Template { get; } = template;
 

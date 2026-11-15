@@ -19,8 +19,12 @@ public partial class ItemCardViewModel : ObservableObject
 
 	private readonly Action _changed;
 	private readonly List<Entry> _todayEntries;
+	private readonly IReadOnlyList<ListOption> _listOptions;
 
-	/// <summary>Kartta gösterilen bugünkü kayıt (günde bir ya da seçili periyot); yoksa null.</summary>
+	/// <summary>Kaydı düzelt sayfasında true: giriş kayıtlı değerle dolu açılır. Ana ekranda giriş boş açılır, değer "Bugün" satırında görünür.</summary>
+	private readonly bool _editing;
+
+	/// <summary>Kartın güncellediği bugünkü kayıt (günde bir ya da seçili periyot); yoksa null.</summary>
 	private Entry? _saved;
 
 	/// <param name="editing">Doluysa kart yalnızca bu kaydı gösterir ve düzeltir (Kaydı düzelt sayfası); periyot değiştirilemez.</param>
@@ -28,6 +32,8 @@ public partial class ItemCardViewModel : ObservableObject
 	{
 		Item = item;
 		_changed = changed;
+		_listOptions = listOptions;
+		_editing = editing is not null;
 		_todayEntries = [.. todayEntries];
 
 		Options = item.MeasureType switch
@@ -54,7 +60,7 @@ public partial class ItemCardViewModel : ObservableObject
 		{
 			Periods = [];
 			if (item.Frequency == Frequency.OncePerDay && todayEntries.Count > 0)
-				ShowSaved(todayEntries[^1]);
+				Remember(todayEntries[^1]);
 		}
 	}
 
@@ -72,11 +78,14 @@ public partial class ItemCardViewModel : ObservableObject
 			// İlacın adı kartın başlığı; doz ayrıntıda görünsün ki hangi ilaç olduğu tek bakışta anlaşılsın.
 			if (Item.MeasureType == MeasureType.Medicine && !string.IsNullOrWhiteSpace(Item.Dose))
 				details += $" · {Item.Dose}";
-			if (Item.Frequency == Frequency.Event && _todayEntries.Count > 0)
-				details += $" · bugün {_todayEntries.Count} kayıt, son {_todayEntries.Max(e => e.Timestamp):HH:mm}";
 			return details;
 		}
 	}
+
+	/// <summary>Bugünkü kayıtların değeri ve saati; yalnızca ana ekranda ve kayıt varsa görünür.</summary>
+	public string TodayLine => _editing ? "" : EntryText.TodayLine(Item, _todayEntries, _listOptions);
+
+	public bool HasTodayLine => TodayLine.Length > 0;
 
 	// --- Hangi giriş gösterilir ---
 
@@ -120,15 +129,17 @@ public partial class ItemCardViewModel : ObservableObject
 		foreach (var option in Periods)
 			option.IsSelected = value is { } p && option.Value == (int)p;
 
-		// Periyot değişince o periyodun bugünkü kaydı gösterilir; yoksa kart boşalır.
+		// Periyot değişince kart o periyodun bugünkü kaydını güncelleyecek şekilde ayarlanır; yoksa yeni kayıt girilir.
 		var entry = _todayEntries.LastOrDefault(e => e.Period == value);
 		if (entry is null)
 		{
 			_saved = null;
+			IsChanging = false;
 			ClearInput();
+			NotifyClosedState();
 		}
 		else
-			ShowSaved(entry);
+			Remember(entry);
 		_changed();
 	}
 
@@ -207,6 +218,9 @@ public partial class ItemCardViewModel : ObservableObject
 
 	public bool ShowDurationText => ShowDuration && !IsDurationPickerOpen;
 
+	/// <summary>Süre yazısı yalnızca Kaydı düzelt'te; ana ekranda aynı değer "Bugün" satırında yazdığı için yalnızca "Değiştir" kalır.</summary>
+	public bool ShowDurationValue => _editing;
+
 	/// <summary>"Onayla" yalnızca tekerlek oynatıldıysa görünür.</summary>
 	public bool CanConfirmDuration => IsDurationPickerOpen && DurationTouched;
 
@@ -271,10 +285,11 @@ public partial class ItemCardViewModel : ObservableObject
 			return;
 		}
 
-		// Seçili değere yeniden basınca seçim kalkar; kayıtlı değer ise yalnızca başka bir değerle değiştirilir.
+		// Seçili değere yeniden basınca seçim kalkar. Kaydı düzelt'te kayıtlı değer ise yalnızca başka bir değerle
+		// değiştirilir; ana ekranda giriş boş açıldığı için orada seçim her zaman kaldırılabilir.
 		if (SelectedValue == option.Value)
 		{
-			if (_saved is null)
+			if (!_editing)
 				SelectedValue = null;
 			return;
 		}
@@ -291,7 +306,7 @@ public partial class ItemCardViewModel : ObservableObject
 
 		if (option.IsSelected)
 		{
-			if (_saved is null)
+			if (!_editing)
 				option.IsSelected = false;
 			return;
 		}
@@ -384,17 +399,76 @@ public partial class ItemCardViewModel : ObservableObject
 	/// <summary>Kayıt başarıyla yazıldıktan sonra kartı yeni duruma getirir.</summary>
 	public void MarkSaved(Entry entry)
 	{
-		if (Item.Frequency == Frequency.Event)
-		{
-			_todayEntries.Add(entry);
-			OnPropertyChanged(nameof(Details));
-			ClearInput();
-			return;
-		}
-
 		_todayEntries.RemoveAll(e => e.Id == entry.Id);
 		_todayEntries.Add(entry);
-		ShowSaved(entry);
+		OnPropertyChanged(nameof(TodayLine));
+		OnPropertyChanged(nameof(HasTodayLine));
+
+		if (Item.Frequency == Frequency.Event)
+			ClearInput();
+		else
+			Remember(entry);
+		_changed();
+	}
+
+	/// <summary>
+	/// Kartın güncelleyeceği kaydı tutar. Kaydı düzelt'te değer girişe yazılır; ana ekranda giriş boşalır, çünkü kutuda
+	/// duran bir değerin kayıtlı mı yoksa yeni yazılmış mı olduğu anlaşılmıyordu (değer "Bugün" satırında görünür).
+	/// Süre istisna: tekerlek kapalı durur ve "Değiştir" açınca kayıtlı değerden başlasın diye değer yüklenir.
+	/// </summary>
+	private void Remember(Entry entry)
+	{
+		if (_editing || Item.MeasureType == MeasureType.Duration)
+		{
+			ShowSaved(entry);
+			return;
+		}
+		_saved = entry;
+		IsChanging = false;
+		ClearInput();
+		NotifyClosedState();
+	}
+
+	// --- Günde bir kalemde kapalı giriş ve "Değiştir" (süre kendi tekerlek düzenini kullanır) ---
+
+	/// <summary>Ana ekranda kayıtlı değer varken "Değiştir"e basıldı mı.</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(ShowInput), nameof(ShowChangeButton), nameof(CanCancelChange))]
+	public partial bool IsChanging { get; set; }
+
+	private bool IsInputClosed =>
+		!_editing && Item.MeasureType != MeasureType.Duration && Item.Frequency != Frequency.Event
+		&& _saved is not null && !IsChanging;
+
+	public bool ShowInput => !IsInputClosed;
+
+	public bool ShowChangeButton => IsInputClosed;
+
+	public bool CanCancelChange => !_editing && IsChanging;
+
+	private void NotifyClosedState()
+	{
+		OnPropertyChanged(nameof(ShowInput));
+		OnPropertyChanged(nameof(ShowChangeButton));
+		OnPropertyChanged(nameof(CanCancelChange));
+	}
+
+	/// <summary>Giriş kayıtlı değerle açılır; küçük bir düzeltme (ör. 72,5 → 72,6) baştan yazmadan yapılabilsin.</summary>
+	[RelayCommand]
+	private void StartChange()
+	{
+		if (_saved is null)
+			return;
+		IsChanging = true;
+		ShowSaved(_saved);
+		_changed();
+	}
+
+	[RelayCommand]
+	private void CancelChange()
+	{
+		IsChanging = false;
+		ClearInput();
 		_changed();
 	}
 

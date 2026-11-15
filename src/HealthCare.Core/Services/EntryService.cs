@@ -52,6 +52,37 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
     }
 
     /// <summary>
+    /// Ana ekranda "günde bir" ya da periyotlu kalemin bugünkü değerini değiştirir ve kaydı "güncellendi" diye işaretler.
+    /// Günde bir kalemde kaydın saati değiştirildiği an olur; kullanıcı son değeri ne zaman girdiğini görsün diye böyle istendi.
+    /// Periyotlu kalemde saat değişmez: sabah kaydı akşam güncellenince "Sabah, 21:30" gibi döneminin dışına düşmesin
+    /// ve gerçek ölçüm saati kaybolmasın (2026-11-16 kod incelemesi, kullanıcı onayladı).
+    /// Kaydı düzelt sayfası bunu kullanmaz: orada saati kullanıcı kendisi seçtiği için <see cref="UpdateEntryAsync"/> çalışır.
+    /// </summary>
+    /// <exception cref="StaleEntryException">Kayıt silinmiş ya da artık bugünün kaydı değil (ekran gece yarısından önce açıldıysa).</exception>
+    public async Task<Entry> ReplaceTodayValueAsync(Entry changed)
+    {
+        var original = await db.Connection.FindAsync<Entry>(changed.Id)
+            ?? throw new StaleEntryException("Bu kayıt artık yok; kartlar yenilendi.");
+        var now = _time.GetLocalNow().DateTime;
+        if (changed.TrackItemId != original.TrackItemId)
+            throw new RuleViolationException("Kaydın kalemi değiştirilemez.");
+        if (original.Date != now.Date)
+            throw new StaleEntryException("Gün değişti; kartlar yeni güne göre yenilendi. Değeri yeniden girebilirsin.");
+
+        var item = await db.Connection.GetAsync<TrackItem>(original.TrackItemId);
+        var previouslySelected = item.MeasureType == MeasureType.List ? ParseListValue(original.TextValue) : [];
+        await ValidateAsync(item, changed, previouslySelected);
+
+        changed.Date = original.Date;
+        changed.Period = original.Period;
+        changed.Timestamp = item.Frequency == Frequency.Periodic ? original.Timestamp : now;
+        changed.UpdatedAt = now;
+        await EnsureNoDuplicateAsync(item, changed);
+        await db.Connection.UpdateAsync(changed);
+        return changed;
+    }
+
+    /// <summary>
     /// Var olan kaydı düzeltir: değerler, periyot ve aynı gün içinde saat değişebilir.
     /// Kaydın günü ve kalemi değiştirilemez; saat gelecekte olamaz.
     /// </summary>
@@ -71,6 +102,8 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
         await ValidateAsync(item, changed, previouslySelected);
 
         changed.Date = original.Date;
+        // Kaydı düzelt "güncellendi" işaretine dokunmaz; ana ekranda konmuş işaret burada silinmesin.
+        changed.UpdatedAt = original.UpdatedAt;
         await EnsureNoDuplicateAsync(item, changed);
         await db.Connection.UpdateAsync(changed);
     }
@@ -156,6 +189,9 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
             case MeasureType.Number:
                 if (entry.NumberValue is not { } n || !double.IsFinite(n))
                     throw new RuleViolationException("Bir sayı girilmelidir.");
+                // Takip edilen sayılar (su, kilo, paket, nabız...) eksi olamaz; klavye de eksi işaretini almıyor (2026-11-16, kullanıcı kararı).
+                if (n < 0)
+                    throw new RuleViolationException("Değer 0 ya da daha büyük olmalıdır.");
                 OnlyNumber(entry);
                 break;
 

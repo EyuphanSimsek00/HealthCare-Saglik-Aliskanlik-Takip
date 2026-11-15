@@ -79,7 +79,11 @@
                                                 CommandParameter="{Binding .}" />
                                         </Grid.GestureRecognizers>
                                         <Label Text="{Binding Time}" Style="{StaticResource CardDetail}" FontSize="15" />
-                                        <Label Grid.Column="1" Text="{Binding Value}" FontSize="15" MaxLines="3" LineBreakMode="TailTruncation" />
+                                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                            <Label Text="{Binding Value}" FontSize="15" MaxLines="3" LineBreakMode="TailTruncation" />
+                                            <Label Text="güncellendi" Style="{StaticResource CardDetail}" FontSize="13"
+                                                   IsVisible="{Binding Entry.IsUpdated}" />
+                                        </VerticalStackLayout>
                                     </Grid>
                                 </VerticalStackLayout>
                             </DataTemplate>

@@ -137,14 +137,16 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	/// </summary>
 	private async Task SaveCardNowAsync(ItemCardViewModel card)
 	{
+		if (await ReloadIfStaleAsync())
+			return;
 		try
 		{
-			var entry = card.BuildEntry();
-			if (entry.Id == 0)
-				entry = await entries.AddEntryAsync(entry);
-			else
-				await entries.UpdateEntryAsync(entry);
-			card.MarkSaved(entry);
+			await SaveCardAsync(card);
+		}
+		catch (StaleEntryException ex)
+		{
+			await ReloadAfterStaleAsync(ex);
+			return;
 		}
 		catch (RuleViolationException ex)
 		{
@@ -153,6 +155,35 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		}
 
 		await AfterSaveAsync();
+	}
+
+	private async Task SaveCardAsync(ItemCardViewModel card)
+	{
+		var entry = card.BuildEntry();
+		if (entry.Id == 0)
+			entry = await entries.AddEntryAsync(entry);
+		else
+			entry = await entries.ReplaceTodayValueAsync(entry);
+		card.MarkSaved(entry);
+	}
+
+	/// <summary>
+	/// Sayfa gece yarısından önce açıldıysa kartlar dünü gösterir; kaydetmeden önce yenilenir ki yeni değer dünün
+	/// kaydına yazılmaya çalışılmasın ve "Bugün" satırı iki günü karıştırmasın. Yazılmış değerler bu durumda silinir;
+	/// kullanıcıya nedeni söylenir.
+	/// </summary>
+	private async Task<bool> ReloadIfStaleAsync()
+	{
+		if (_loadedDate == default || DateTime.Now.Date == _loadedDate)
+			return false;
+		await ReloadAfterStaleAsync(new StaleEntryException("Gün değişti; kartlar yeni güne göre yenilendi. Değeri yeniden girebilirsin."));
+		return true;
+	}
+
+	private async Task ReloadAfterStaleAsync(StaleEntryException ex)
+	{
+		await Shell.Current.DisplayAlertAsync("Kaydedilemedi", ex.Message, "Tamam");
+		await LoadAsync();
 	}
 
 	private void RefreshHasChanges() => HasChanges = Cards.Any(c => c.HasChange);
@@ -166,16 +197,18 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	[RelayCommand(CanExecute = nameof(HasChanges))]
 	private async Task SaveAsync()
 	{
+		if (await ReloadIfStaleAsync())
+			return;
 		foreach (var card in Cards.Where(c => c.HasChange).ToList())
 		{
 			try
 			{
-				var entry = card.BuildEntry();
-				if (entry.Id == 0)
-					entry = await entries.AddEntryAsync(entry);
-				else
-					await entries.UpdateEntryAsync(entry);
-				card.MarkSaved(entry);
+				await SaveCardAsync(card);
+			}
+			catch (StaleEntryException ex)
+			{
+				await ReloadAfterStaleAsync(ex);
+				return;
 			}
 			catch (RuleViolationException ex)
 			{

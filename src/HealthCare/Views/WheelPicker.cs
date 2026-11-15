@@ -55,16 +55,29 @@ public class WheelPicker : ContentView
 #if ANDROID
 		// Değer yalnızca kullanıcı parmağıyla sürüklediğinde değişir; yerleşimden ya da programla konumlamadan gelen
 		// kaydırma olayları seçimi etkilemez. Sürükleme sonrası savrulma (settling) bitene kadar seçim izlenir.
+		//
+		// Dinleyici her dokunuşun başında yeniden bağlanıyor: MAUI listeyi sonradan yeniden ayarlarken eklediğimiz kaydırma
+		// dinleyicisini silebiliyor. Kaydı düzelt sayfasında böyle oluyordu; tekerlek dönüyor ama sürükleme fark edilmediği
+		// için değer değişmiyor, Onayla hiç çıkmıyordu (2026-11-16, telefonda kayıtla doğrulandı). Dokunma dinleyicisine
+		// dokunulmuyor, sürükleme ancak parmak bir miktar kaydıktan sonra başladığı için bağlama zamanında yapılmış oluyor.
+		var dragListener = new DragListener(dragging =>
+		{
+			if (dragging)
+				_userDragging = true;
+			else
+				Dispatcher.Dispatch(() => _userDragging = false);
+		});
 		_list.HandlerChanged += (_, _) =>
 		{
 			if (_list.Handler?.PlatformView is AndroidX.RecyclerView.Widget.RecyclerView recycler)
-				recycler.AddOnScrollListener(new DragListener(dragging =>
+			{
+				recycler.AddOnScrollListener(dragListener);
+				recycler.AddOnItemTouchListener(new TouchDownListener(() =>
 				{
-					if (dragging)
-						_userDragging = true;
-					else
-						Dispatcher.Dispatch(() => _userDragging = false);
+					recycler.RemoveOnScrollListener(dragListener);
+					recycler.AddOnScrollListener(dragListener);
 				}));
+			}
 		};
 #endif
 		_list.Loaded += (_, _) => PositionAtSelected();
@@ -179,6 +192,17 @@ public class WheelPicker : ContentView
 				onChanged(true);
 			else if (newState == AndroidX.RecyclerView.Widget.RecyclerView.ScrollStateIdle)
 				onChanged(false);
+		}
+	}
+
+	/// <summary>Parmak listeye ilk değdiğinde haber verir; dokunuşu tüketmez, kaydırma normal devam eder.</summary>
+	private sealed class TouchDownListener(Action onDown) : AndroidX.RecyclerView.Widget.RecyclerView.SimpleOnItemTouchListener
+	{
+		public override bool OnInterceptTouchEvent(AndroidX.RecyclerView.Widget.RecyclerView recyclerView, Android.Views.MotionEvent e)
+		{
+			if (e.ActionMasked == Android.Views.MotionEventActions.Down)
+				onDown();
+			return false;
 		}
 	}
 #endif

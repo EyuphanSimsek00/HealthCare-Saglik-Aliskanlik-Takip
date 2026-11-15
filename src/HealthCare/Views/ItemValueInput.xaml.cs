@@ -6,4 +6,7 @@ public partial class ItemValueInput : ContentView
 	{
 		InitializeComponent();
 	}
+
+	// Büyük değeri yazıp klavyede "İleri"ye basınca imleç Küçük kutusuna geçsin; telefonda kendiliğinden geçmiyordu.
+	private void OnBpHighCompleted(object? sender, EventArgs e) => BpLowEntry.Focus();
 }

@@ -78,6 +78,8 @@
                             <VerticalStackLayout Spacing="2">
                                 <Label Text="{Binding Name}" Style="{StaticResource CardTitle}" />
                                 <Label Text="{Binding Details}" Style="{StaticResource CardDetail}" />
+                                <!-- Girilen değerler kartta görünsün diye; yorum ya da renk yok, değer olduğu gibi yazılır. -->
+                                <Label Text="{Binding TodayLine}" IsVisible="{Binding HasTodayLine}" FontSize="15" Margin="0,4,0,0" />
                                 <views:ItemValueInput />
                             </VerticalStackLayout>
                         </Border>
