@@ -35,6 +35,14 @@
                                BindableLayout.ItemsSource="{Binding Periods}"
                                BindableLayout.ItemTemplate="{StaticResource ValueChip}" />
 
+        <!-- Ana ekranda günde bir kalemin bugünkü kaydı varken giriş kapalı durur; değer "Bugün" satırında görünür,
+             "Değiştir" girişi açar. Böylece kayıt yanlışlıkla güncellenmez ve bütün günde bir kalemler Uyku gibi davranır. -->
+        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowChangeButton}">
+            <Button Grid.Column="1" Text="Değiştir" Command="{Binding StartChangeCommand}"
+                    BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" />
+        </Grid>
+
+        <VerticalStackLayout Spacing="2" IsVisible="{Binding ShowInput}">
         <!-- Emoji, puan, var/yok -->
         <HorizontalStackLayout Margin="0,10,0,0" IsVisible="{Binding ShowOptions}"
                                BindableLayout.ItemsSource="{Binding Options}"
@@ -61,6 +69,14 @@
             <Label Grid.Column="3" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
         </Grid>
 
+        <!-- Yazı -->
+        <Editor Text="{Binding TextValue}" Placeholder="Yazın" AutoSize="TextChanges" MaxLength="{Binding TextMaxLength}"
+                Margin="0,6,0,0" IsVisible="{Binding ShowText}" />
+
+        <Button Text="Vazgeç" Command="{Binding CancelChangeCommand}" IsVisible="{Binding CanCancelChange}"
+                HorizontalOptions="Start" BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" />
+        </VerticalStackLayout>
+
         <!-- Süre: değer yokken tekerlek açık; seçilip onaylanınca kapanır ve yazı olarak görünür (dakika 5'er). -->
         <VerticalStackLayout IsVisible="{Binding ShowDuration}" Spacing="4" Margin="0,6,0,0">
             <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowDurationText}">
@@ -84,10 +100,6 @@
                 </HorizontalStackLayout>
             </VerticalStackLayout>
         </VerticalStackLayout>
-
-        <!-- Yazı -->
-        <Editor Text="{Binding TextValue}" Placeholder="Yazın" AutoSize="TextChanges" MaxLength="{Binding TextMaxLength}"
-                Margin="0,6,0,0" IsVisible="{Binding ShowText}" />
 
         <!-- İlaçta kayıt girilmemişse "almadın" değil "kayıt yok" yazılır. -->
         <Label Text="Bugün kayıt yok" Style="{StaticResource CardDetail}"

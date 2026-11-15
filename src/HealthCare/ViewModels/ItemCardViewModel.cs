@@ -134,7 +134,9 @@ public partial class ItemCardViewModel : ObservableObject
 		if (entry is null)
 		{
 			_saved = null;
+			IsChanging = false;
 			ClearInput();
+			NotifyClosedState();
 		}
 		else
 			Remember(entry);
@@ -422,7 +424,52 @@ public partial class ItemCardViewModel : ObservableObject
 			return;
 		}
 		_saved = entry;
+		IsChanging = false;
 		ClearInput();
+		NotifyClosedState();
+	}
+
+	// --- Günde bir kalemde kapalı giriş ve "Değiştir" (süre kendi tekerlek düzenini kullanır) ---
+
+	/// <summary>Ana ekranda kayıtlı değer varken "Değiştir"e basıldı mı.</summary>
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(ShowInput), nameof(ShowChangeButton), nameof(CanCancelChange))]
+	public partial bool IsChanging { get; set; }
+
+	private bool IsInputClosed =>
+		!_editing && Item.MeasureType != MeasureType.Duration && Item.Frequency != Frequency.Event
+		&& _saved is not null && !IsChanging;
+
+	public bool ShowInput => !IsInputClosed;
+
+	public bool ShowChangeButton => IsInputClosed;
+
+	public bool CanCancelChange => !_editing && IsChanging;
+
+	private void NotifyClosedState()
+	{
+		OnPropertyChanged(nameof(ShowInput));
+		OnPropertyChanged(nameof(ShowChangeButton));
+		OnPropertyChanged(nameof(CanCancelChange));
+	}
+
+	/// <summary>Giriş kayıtlı değerle açılır; küçük bir düzeltme (ör. 72,5 → 72,6) baştan yazmadan yapılabilsin.</summary>
+	[RelayCommand]
+	private void StartChange()
+	{
+		if (_saved is null)
+			return;
+		IsChanging = true;
+		ShowSaved(_saved);
+		_changed();
+	}
+
+	[RelayCommand]
+	private void CancelChange()
+	{
+		IsChanging = false;
+		ClearInput();
+		_changed();
 	}
 
 	private void ShowSaved(Entry entry)
