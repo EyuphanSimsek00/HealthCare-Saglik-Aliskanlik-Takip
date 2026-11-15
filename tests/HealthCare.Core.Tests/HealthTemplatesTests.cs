@@ -15,32 +15,40 @@ public class HealthTemplatesTests : DatabaseTestBase
     }
 
     [Fact]
-    public void All_HasTheSevenChosenItems() =>
+    public void All_HasTheChosenItems() =>
         Assert.Equal(
-            ["Tansiyon", "Kan şekeri", "Kilo", "İlaç", "Nabız", "Baş ağrısı", "Sigara"],
+            ["Tansiyon", "Kan şekeri", "Kilo", "İlaç", "Nabız", "Baş ağrısı", "Sigara", "Alkol"],
             HealthTemplates.All.Select(t => t.Name));
 
     [Fact]
-    public async Task All_CanBeAddedToHealthTogether()
+    public void Daily_HasTheChosenItems() =>
+        Assert.Equal(["Su", "Egzersiz", "Kitap okuma", "Stres"], DailyTemplates.All.Select(t => t.Name));
+
+    /// <summary>Her hazır kalem kendi alanına kurallara takılmadan eklenebilmeli; yer açmak için eklenen pasife çekilir.</summary>
+    [Theory]
+    [InlineData(Area.Health)]
+    [InlineData(Area.Daily)]
+    public async Task All_CanBeAddedToTheirArea(Area area)
     {
-        // Yedisi birlikte eklenebilmeli: alan sınırı tam 7.
-        foreach (var t in HealthTemplates.All)
+        var templates = area == Area.Health ? HealthTemplates.All : DailyTemplates.All;
+        foreach (var t in templates)
         {
-            await _items.AddItemAsync(new TrackItem
+            var item = await _items.AddItemAsync(new TrackItem
             {
                 Name = t.NameFromUser ? "Deneme ilacı" : t.Name,
-                Area = Area.Health,
+                Area = area,
                 MeasureType = t.MeasureType,
                 Unit = t.Unit,
                 Frequency = t.Frequency,
             });
+            Assert.Equal(t.Unit, item.Unit);
+            await _items.DeactivateItemAsync(item.Id);
         }
-
-        var active = await _items.GetActiveItemsAsync(Area.Health);
-        Assert.Equal(7, active.Count);
-        Assert.Equal("mmHg", active.Single(i => i.Name == "Tansiyon").Unit);
-        Assert.Equal("paket", active.Single(i => i.Name == "Sigara").Unit);
     }
+
+    [Fact]
+    public void Daily_UsesOnlyTypesAllowedInDaily() =>
+        Assert.All(DailyTemplates.All, t => Assert.Contains(t.MeasureType, TrackItemService.AllowedTypes(Area.Daily)));
 
     [Fact]
     public void OnlyMedicineTakesNameFromUser() =>

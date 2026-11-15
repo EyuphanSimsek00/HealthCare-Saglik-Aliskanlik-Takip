@@ -4,7 +4,7 @@ using HealthCare.Core.Services;
 namespace HealthCare.Core.Data;
 
 /// <summary>
-/// Sağlık alanında Kalem ekle sayfasında sunulan hazır kalem. Seçilince form bu bilgilerle dolar;
+/// Kalem ekle sayfasında sunulan hazır kalem (Sağlık: <see cref="HealthTemplates"/>, Günlük: <see cref="DailyTemplates"/>). Seçilince form bu bilgilerle dolar;
 /// kullanıcı eklemeden önce adı, birimi ve sıklığı değiştirebilir.
 /// </summary>
 /// <param name="NameFromUser">İlaçta kalemin adı ilacın adıdır; şablon adı yalnızca etikettir, ad kutusu boş gelir.</param>
@@ -13,8 +13,8 @@ public record ItemTemplate(string Name, MeasureType MeasureType, string? Unit, F
 public static class HealthTemplates
 {
     /// <summary>
-    /// 2026-11-13'te kullanıcının seçtiği 7 hazır sağlık kalemi (araştırma: context/arastirma-saglik-kalemleri.md).
-    /// Otomatik eklenmezler; 7 kalem sınırı yüzünden hepsi birden gelseydi alan ilk açılışta dolardı.
+    /// Kullanıcının seçtiği hazır sağlık kalemleri: ilk 7'si 2026-11-13'te (araştırma: context/arastirma-saglik-kalemleri.md),
+    /// Alkol 2026-11-16'da. Otomatik eklenmezler; 7 kalem sınırı yüzünden hepsi birden gelseydi alan ilk açılışta dolardı.
     /// </summary>
     public static IReadOnlyList<ItemTemplate> All { get; } =
     [
@@ -26,6 +26,8 @@ public static class HealthTemplates
         new("Baş ağrısı", MeasureType.Score, null, Frequency.Event),
         // Gün içinde kaç paket içildiği; günde bir kayıt, gün içinde düzeltilebilir.
         new("Sigara", MeasureType.Number, "paket", Frequency.OncePerDay),
+        // 2026-11-16'da kullanıcı ekledi; Sigara gibi gün içindeki toplam.
+        new("Alkol", MeasureType.Number, "kadeh", Frequency.OncePerDay),
     ];
 
     /// <summary>

@@ -9,7 +9,7 @@
 
     <ContentPage.Resources>
         <!-- Hazır sağlık kalemi çipi; ana ekrandaki değer çipiyle aynı görünüm. Eklenmiş olan soluk ve seçilemez. -->
-        <DataTemplate x:Key="HealthChip" x:DataType="vm:HealthChoice">
+        <DataTemplate x:Key="ReadyChip" x:DataType="vm:ReadyChoice">
             <Border StrokeShape="RoundRectangle 14" StrokeThickness="1"
                     Stroke="{StaticResource CardEdgeDark}" BackgroundColor="{StaticResource PageBackground}"
                     MinimumWidthRequest="48" HeightRequest="48" Padding="14,0" Margin="0,0,8,8"
@@ -40,13 +40,13 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Sağlık: önce hazır kalemlerden biri ya da "Kendi kalemin" seçilir, form ondan sonra açılır. -->
-            <Border Style="{StaticResource Card}" IsVisible="{Binding IsHealth}">
+            <!-- Önce hazır kalemlerden biri ya da "Kendi kalemin" seçilir, form ondan sonra açılır (iki alanda da). -->
+            <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="6">
                     <Label Text="Hazır kalemler" FontAttributes="Bold" />
                     <views:WrapLayout Margin="0,6,0,0"
-                                      BindableLayout.ItemsSource="{Binding HealthChoices}"
-                                      BindableLayout.ItemTemplate="{StaticResource HealthChip}" />
+                                      BindableLayout.ItemsSource="{Binding ReadyChoices}"
+                                      BindableLayout.ItemTemplate="{StaticResource ReadyChip}" />
                 </VerticalStackLayout>
             </Border>
 
