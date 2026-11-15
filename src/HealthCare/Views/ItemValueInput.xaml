@@ -64,7 +64,8 @@
         <!-- Süre: değer yokken tekerlek açık; seçilip onaylanınca kapanır ve yazı olarak görünür (dakika 5'er). -->
         <VerticalStackLayout IsVisible="{Binding ShowDuration}" Spacing="4" Margin="0,6,0,0">
             <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowDurationText}">
-                <Label Text="{Binding DurationText}" FontFamily="MontserratSemibold" FontSize="22" VerticalOptions="Center">
+                <Label Text="{Binding DurationText}" FontFamily="MontserratSemibold" FontSize="22" VerticalOptions="Center"
+                       IsVisible="{Binding ShowDurationValue}">
                     <Label.GestureRecognizers>
                         <TapGestureRecognizer Command="{Binding EditDurationCommand}" />
                     </Label.GestureRecognizers>

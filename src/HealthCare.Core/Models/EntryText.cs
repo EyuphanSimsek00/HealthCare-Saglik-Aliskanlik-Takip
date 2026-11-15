@@ -36,6 +36,31 @@ public static class EntryText
     public static string Time(Entry entry) =>
         entry.IsUpdated ? $"{entry.Timestamp:HH:mm} · güncellendi" : $"{entry.Timestamp:HH:mm}";
 
+    /// <summary>
+    /// Ana ekran kartındaki "Bugün" satırı: bugünkü kayıtlar saat sırasıyla, ör. "Bugün: 3 (09:10) · 4 (14:20)".
+    /// Kullanıcı girdiği değerleri Günün akışı'na gitmeden kartta görsün diye var. Satır uzamasın diye son
+    /// <paramref name="max"/> kayıt yazılır, öncesi "…" ile belirtilir; tamamı Günün akışı'nda. Kayıt yoksa boş döner.
+    /// </summary>
+    public static string TodayLine(TrackItem item, IEnumerable<Entry> todayEntries, IReadOnlyCollection<ListOption> options, int max = 3)
+    {
+        var ordered = todayEntries.OrderBy(e => e.Timestamp).ToList();
+        if (ordered.Count == 0)
+            return "";
+
+        var parts = ordered.TakeLast(max).Select(entry =>
+        {
+            var value = Shorten(Value(item, entry, options), 30);
+            if (entry.Period is { } period)
+                value = $"{DisplayNames.Of(period)} {value}";
+            return $"{value} ({Time(entry)})";
+        });
+        var line = string.Join(" · ", parts);
+        return ordered.Count > max ? $"Bugün: … {line}" : $"Bugün: {line}";
+    }
+
+    private static string Shorten(string text, int length) =>
+        text.Length <= length ? text : text[..(length - 1)].TrimEnd() + "…";
+
     /// <summary>Saat cinsinden süre: "7 sa 30 dk", "8 sa", "45 dk", "0 dk".</summary>
     public static string Duration(double hours)
     {

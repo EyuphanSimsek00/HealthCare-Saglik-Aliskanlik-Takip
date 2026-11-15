@@ -72,6 +72,66 @@ public class EntryTextTests
         Assert.Equal("Kahve", EntryText.Title(item, new Entry()));
     }
 
+    private static readonly DateTime Day = new(2026, 11, 16);
+
+    [Fact]
+    public void TodayLine_Empty_WhenNoEntries() =>
+        Assert.Equal("", EntryText.TodayLine(new TrackItem { MeasureType = MeasureType.Score }, [], []));
+
+    [Fact]
+    public void TodayLine_ListsEntriesInTimeOrder()
+    {
+        var item = new TrackItem { MeasureType = MeasureType.Score };
+        Entry[] entries =
+        [
+            new() { NumberValue = 4, Timestamp = Day.AddHours(14).AddMinutes(20) },
+            new() { NumberValue = 3, Timestamp = Day.AddHours(9).AddMinutes(10) },
+        ];
+
+        Assert.Equal("Bugün: 3/5 (09:10) · 4/5 (14:20)", EntryText.TodayLine(item, entries, []));
+    }
+
+    [Fact]
+    public void TodayLine_ShowsLastThreeWithEllipsis()
+    {
+        var item = new TrackItem { MeasureType = MeasureType.Number };
+        var entries = Enumerable.Range(1, 5).Select(i => new Entry { NumberValue = i, Timestamp = Day.AddHours(i) });
+
+        Assert.Equal("Bugün: … 3 (03:00) · 4 (04:00) · 5 (05:00)", EntryText.TodayLine(item, entries, []));
+    }
+
+    [Fact]
+    public void TodayLine_UpdatedOncePerDay_ShowsUnitAndMark()
+    {
+        var item = new TrackItem { MeasureType = MeasureType.Number, Unit = "kg" };
+        var at = Day.AddHours(23).AddMinutes(40);
+
+        Assert.Equal("Bugün: 79 kg (23:40 · güncellendi)",
+            EntryText.TodayLine(item, [new Entry { NumberValue = 79, Timestamp = at, UpdatedAt = at }], []));
+    }
+
+    [Fact]
+    public void TodayLine_Periodic_AddsPeriodName()
+    {
+        var item = new TrackItem { MeasureType = MeasureType.YesNo };
+        Entry[] entries =
+        [
+            new() { NumberValue = 1, Period = DayPeriod.Morning, Timestamp = Day.AddHours(8) },
+            new() { NumberValue = 0, Period = DayPeriod.Evening, Timestamp = Day.AddHours(20) },
+        ];
+
+        Assert.Equal("Bugün: Sabah Var (08:00) · Akşam Yok (20:00)", EntryText.TodayLine(item, entries, []));
+    }
+
+    [Fact]
+    public void TodayLine_ShortensLongText()
+    {
+        var item = new TrackItem { MeasureType = MeasureType.Text };
+        var line = EntryText.TodayLine(item, [new Entry { TextValue = new string('a', 50), Timestamp = Day }], []);
+
+        Assert.Equal($"Bugün: {new string('a', 29)}… (00:00)", line);
+    }
+
     [Fact]
     public void Time_AddsUpdatedOnlyWhenUpdated()
     {
