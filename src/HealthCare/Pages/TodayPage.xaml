@@ -10,6 +10,7 @@
              Shell.NavBarIsVisible="False"
              Title="Bugün">
 
+    <Grid RowDefinitions="*,Auto">
     <ScrollView x:Name="Scroller">
         <VerticalStackLayout Padding="20,24,20,20" Spacing="12">
 
@@ -87,9 +88,6 @@
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
 
-            <!-- Kalem değerlerinin kaydı; yalnızca girilmiş bir değer varken görünür. -->
-            <Button Text="Kaydet" Command="{Binding SaveCommand}" IsVisible="{Binding HasChanges}" Margin="0,4,0,0" />
-
             <Button Text="+ Kalem ekle" Command="{Binding AddItemCommand}"
                     BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}"
                     HorizontalOptions="Center" Margin="0,4,0,0" />
@@ -128,5 +126,17 @@
             </Border>
         </VerticalStackLayout>
     </ScrollView>
+
+    <!-- Kalem değerlerinin kaydı: kaydedilmemiş değer varken ekranın altında sabit durur. Önceden kartların en altındaydı;
+         telefonda görmek için aşağı kaydırmak gerekiyordu. Kaydet'e basma alışkanlığı korunsun diye otomatik kayıt yok
+         (2026-11-16, kullanıcı B seçeneğini seçti). Not'un ve süre tekerleğinin kendi düğmeleri ayrı kalır. -->
+    <Border Grid.Row="1" IsVisible="{Binding HasChanges}" StrokeThickness="1" Stroke="{StaticResource CardEdgeDark}"
+            BackgroundColor="{StaticResource CardTop}" Padding="20,10" Margin="-1,0,-1,-1">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <Label Text="{Binding PendingText}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
+            <Button Grid.Column="1" Text="Kaydet" Command="{Binding SaveCommand}" Padding="28,0" />
+        </Grid>
+    </Border>
+    </Grid>
 
 </ContentPage>
