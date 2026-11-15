@@ -256,7 +256,7 @@ public class EntryServiceTests : DatabaseTestBase
     [InlineData(MeasureType.YesNo, 0)]
     [InlineData(MeasureType.YesNo, 1)]
     [InlineData(MeasureType.Medicine, 1)]
-    [InlineData(MeasureType.Number, -2.5)]
+    [InlineData(MeasureType.Number, 2.5)]
     public async Task Add_ValidNumber_Succeeds(MeasureType type, double value)
     {
         var item = await AddItem(type);
@@ -327,6 +327,16 @@ public class EntryServiceTests : DatabaseTestBase
         var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 3, Period = DayPeriod.Morning });
 
         Assert.Null(entry.Period);
+    }
+
+    [Fact]
+    public async Task Add_NegativeNumber_Throws_ZeroAllowed()
+    {
+        var water = await AddItem(MeasureType.Number);
+
+        await Assert.ThrowsAsync<RuleViolationException>(() =>
+            _entries.AddEntryAsync(new Entry { TrackItemId = water.Id, NumberValue = -0.5 }));
+        Assert.Equal(0, (await _entries.AddEntryAsync(new Entry { TrackItemId = water.Id, NumberValue = 0 })).NumberValue);
     }
 
     [Theory]

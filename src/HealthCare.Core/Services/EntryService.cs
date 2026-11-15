@@ -189,6 +189,9 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
             case MeasureType.Number:
                 if (entry.NumberValue is not { } n || !double.IsFinite(n))
                     throw new RuleViolationException("Bir sayı girilmelidir.");
+                // Takip edilen sayılar (su, kilo, paket, nabız...) eksi olamaz; klavye de eksi işaretini almıyor (2026-11-16, kullanıcı kararı).
+                if (n < 0)
+                    throw new RuleViolationException("Değer 0 ya da daha büyük olmalıdır.");
                 OnlyNumber(entry);
                 break;
 
