@@ -32,6 +32,10 @@ public static class EntryText
     public static string Title(TrackItem item, Entry entry) =>
         entry.Period is { } period ? $"{item.Name} · {DisplayNames.Of(period)}" : item.Name;
 
+    /// <summary>Kaydın saati; ana ekrandan güncellenmişse yanında "güncellendi" yazar (ör. "22:35 · güncellendi").</summary>
+    public static string Time(Entry entry) =>
+        entry.IsUpdated ? $"{entry.Timestamp:HH:mm} · güncellendi" : $"{entry.Timestamp:HH:mm}";
+
     /// <summary>Saat cinsinden süre: "7 sa 30 dk", "8 sa", "45 dk", "0 dk".</summary>
     public static string Duration(double hours)
     {

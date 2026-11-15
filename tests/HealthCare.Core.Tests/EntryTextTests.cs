@@ -71,4 +71,12 @@ public class EntryTextTests
         Assert.Equal("Kahve · Öğle", EntryText.Title(item, new Entry { Period = DayPeriod.Noon }));
         Assert.Equal("Kahve", EntryText.Title(item, new Entry()));
     }
+
+    [Fact]
+    public void Time_AddsUpdatedOnlyWhenUpdated()
+    {
+        var at = new DateTime(2026, 11, 15, 22, 35, 0);
+        Assert.Equal("22:35", EntryText.Time(new Entry { Timestamp = at }));
+        Assert.Equal("22:35 · güncellendi", EntryText.Time(new Entry { Timestamp = at, UpdatedAt = at }));
+    }
 }

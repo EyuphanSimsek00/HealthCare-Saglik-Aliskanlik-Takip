@@ -24,6 +24,33 @@ public class DatabaseTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task Init_AddsUpdatedAtColumnToOldDatabase_KeepingEntries()
+    {
+        // 2026-11-15 öncesi veri tabanında "güncellendi" sütunu yoktu; telefondaki gerçek veri böyle.
+        var oldPath = Path.Combine(Path.GetTempPath(), $"healthcare-old-{Guid.NewGuid():N}.db3");
+        var old = new SQLite.SQLiteAsyncConnection(oldPath);
+        await old.ExecuteAsync("CREATE TABLE Entry (Id integer primary key autoincrement not null, TrackItemId integer, " +
+            "Date bigint, Timestamp bigint, NumberValue float, Number2Value float, TextValue varchar, Period integer)");
+        await old.ExecuteAsync("INSERT INTO Entry (TrackItemId, Date, Timestamp, NumberValue) VALUES (1, ?, ?, 72)",
+            Clock.Now.Date.Ticks, Clock.Now.Ticks);
+        await old.CloseAsync();
+
+        var upgraded = new HealthCareDatabase(oldPath, Clock);
+        try
+        {
+            await upgraded.InitAsync();
+            var entry = (await upgraded.Connection.Table<Entry>().ToListAsync()).Single();
+            Assert.Equal(72, entry.NumberValue);
+            Assert.False(entry.IsUpdated);
+        }
+        finally
+        {
+            await upgraded.CloseAsync();
+            try { File.Delete(oldPath); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
     public async Task Init_UpgradesOldNumberSleepToDuration_KeepingEntries()
     {
         // 2026-10-26 öncesi veri tabanı: Uyku Sayı (saat) tipindeydi.

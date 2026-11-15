@@ -143,7 +143,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 			if (entry.Id == 0)
 				entry = await entries.AddEntryAsync(entry);
 			else
-				await entries.UpdateEntryAsync(entry);
+				entry = await entries.ReplaceTodayValueAsync(entry);
 			card.MarkSaved(entry);
 		}
 		catch (RuleViolationException ex)
@@ -174,7 +174,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 				if (entry.Id == 0)
 					entry = await entries.AddEntryAsync(entry);
 				else
-					await entries.UpdateEntryAsync(entry);
+					entry = await entries.ReplaceTodayValueAsync(entry);
 				card.MarkSaved(entry);
 			}
 			catch (RuleViolationException ex)

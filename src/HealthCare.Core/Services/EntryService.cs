@@ -52,6 +52,33 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
     }
 
     /// <summary>
+    /// Ana ekranda "günde bir" ya da periyotlu kalemin bugünkü değerini değiştirir. Kaydın saati değiştirildiği an olur
+    /// ve kayıt "güncellendi" diye işaretlenir; kullanıcı son değeri ne zaman girdiğini görsün diye böyle istendi.
+    /// Kaydı düzelt sayfası bunu kullanmaz: orada saati kullanıcı kendisi seçtiği için <see cref="UpdateEntryAsync"/> çalışır.
+    /// </summary>
+    public async Task<Entry> ReplaceTodayValueAsync(Entry changed)
+    {
+        var original = await db.Connection.GetAsync<Entry>(changed.Id);
+        var now = _time.GetLocalNow().DateTime;
+        if (changed.TrackItemId != original.TrackItemId)
+            throw new RuleViolationException("Kaydın kalemi değiştirilemez.");
+        if (original.Date != now.Date)
+            throw new RuleViolationException("Ana ekrandan yalnızca bugünün kaydı güncellenebilir.");
+
+        var item = await db.Connection.GetAsync<TrackItem>(original.TrackItemId);
+        var previouslySelected = item.MeasureType == MeasureType.List ? ParseListValue(original.TextValue) : [];
+        await ValidateAsync(item, changed, previouslySelected);
+
+        changed.Date = original.Date;
+        changed.Period = original.Period;
+        changed.Timestamp = now;
+        changed.UpdatedAt = now;
+        await EnsureNoDuplicateAsync(item, changed);
+        await db.Connection.UpdateAsync(changed);
+        return changed;
+    }
+
+    /// <summary>
     /// Var olan kaydı düzeltir: değerler, periyot ve aynı gün içinde saat değişebilir.
     /// Kaydın günü ve kalemi değiştirilemez; saat gelecekte olamaz.
     /// </summary>
@@ -71,6 +98,8 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
         await ValidateAsync(item, changed, previouslySelected);
 
         changed.Date = original.Date;
+        // Kaydı düzelt "güncellendi" işaretine dokunmaz; ana ekranda konmuş işaret burada silinmesin.
+        changed.UpdatedAt = original.UpdatedAt;
         await EnsureNoDuplicateAsync(item, changed);
         await db.Connection.UpdateAsync(changed);
     }

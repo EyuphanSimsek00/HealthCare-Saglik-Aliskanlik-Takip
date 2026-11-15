@@ -99,6 +99,78 @@ public class EntryServiceTests : DatabaseTestBase
         Assert.Equal(new DateTime(2026, 10, 23), stored.Date);
     }
 
+    // --- Ana ekrandan bugünkü değeri değiştirme ---
+
+    [Fact]
+    public async Task ReplaceToday_SetsTimeToNowAndMarksUpdated()
+    {
+        var weight = await AddItem(MeasureType.Number, Frequency.OncePerDay);
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = weight.Id, NumberValue = 72 });
+        Clock.Now = Clock.Now.AddHours(3);
+
+        entry.NumberValue = 71.8;
+        await _entries.ReplaceTodayValueAsync(entry);
+
+        var stored = await Db.Connection.GetAsync<Entry>(entry.Id);
+        Assert.Equal(71.8, stored.NumberValue);
+        Assert.Equal(Clock.Now, stored.Timestamp);
+        Assert.Equal(Clock.Now, stored.UpdatedAt);
+        Assert.True(stored.IsUpdated);
+    }
+
+    [Fact]
+    public async Task ReplaceToday_KeepsPeriod()
+    {
+        var item = await AddItem(MeasureType.YesNo, Frequency.Periodic);
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, NumberValue = 1, Period = DayPeriod.Morning });
+
+        entry.NumberValue = 0;
+        entry.Period = DayPeriod.Evening;
+        await _entries.ReplaceTodayValueAsync(entry);
+
+        Assert.Equal(DayPeriod.Morning, (await Db.Connection.GetAsync<Entry>(entry.Id)).Period);
+    }
+
+    [Fact]
+    public async Task ReplaceToday_EntryOfPastDay_Throws()
+    {
+        var weight = await AddItem(MeasureType.Number, Frequency.OncePerDay);
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = weight.Id, NumberValue = 72 });
+        Clock.Now = Clock.Now.AddDays(1);
+
+        entry.NumberValue = 70;
+
+        await Assert.ThrowsAsync<RuleViolationException>(() => _entries.ReplaceTodayValueAsync(entry));
+    }
+
+    [Fact]
+    public async Task NewEntry_IsNotMarkedUpdated()
+    {
+        var weight = await AddItem(MeasureType.Number, Frequency.OncePerDay);
+
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = weight.Id, NumberValue = 72 });
+
+        Assert.False((await Db.Connection.GetAsync<Entry>(entry.Id)).IsUpdated);
+    }
+
+    [Fact]
+    public async Task Update_KeepsUpdatedMarkAndDoesNotAddIt()
+    {
+        var weight = await AddItem(MeasureType.Number, Frequency.OncePerDay);
+        var replaced = await _entries.AddEntryAsync(new Entry { TrackItemId = weight.Id, NumberValue = 72 });
+        await _entries.ReplaceTodayValueAsync(new Entry { Id = replaced.Id, TrackItemId = weight.Id, NumberValue = 73 });
+        var mood = await BuiltIn("Ruh hali");
+        var plain = await _entries.AddEntryAsync(new Entry { TrackItemId = mood.Id, NumberValue = 2 });
+
+        // Kaydı düzelt sayfası kaydı baştan kurar; işaret alanı boş gelir.
+        await _entries.UpdateEntryAsync(new Entry { Id = replaced.Id, TrackItemId = weight.Id, NumberValue = 74, Timestamp = Clock.Now });
+        plain.NumberValue = 3;
+        await _entries.UpdateEntryAsync(plain);
+
+        Assert.True((await Db.Connection.GetAsync<Entry>(replaced.Id)).IsUpdated);
+        Assert.False((await Db.Connection.GetAsync<Entry>(plain.Id)).IsUpdated);
+    }
+
     [Fact]
     public async Task Update_MovingToAnotherDay_Throws()
     {
