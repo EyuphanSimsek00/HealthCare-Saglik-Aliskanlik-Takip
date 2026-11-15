@@ -58,8 +58,15 @@ public static class EntryText
         return ordered.Count > max ? $"Bugün: … {line}" : $"Bugün: {line}";
     }
 
-    private static string Shorten(string text, int length) =>
-        text.Length <= length ? text : text[..(length - 1)].TrimEnd() + "…";
+    /// <summary>
+    /// Ekranda görünen karakter sayısına göre kısaltır. Düz sayıyla kesince bir emoji ortadan bölünüp bozuk karakter
+    /// görünebiliyordu; emoji tek karakter sayılır ve bölünmez.
+    /// </summary>
+    private static string Shorten(string text, int length)
+    {
+        var info = new StringInfo(text);
+        return info.LengthInTextElements <= length ? text : info.SubstringByTextElements(0, length - 1).TrimEnd() + "…";
+    }
 
     /// <summary>Saat cinsinden süre: "7 sa 30 dk", "8 sa", "45 dk", "0 dk".</summary>
     public static string Duration(double hours)

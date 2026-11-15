@@ -119,20 +119,25 @@ public class EntryServiceTests : DatabaseTestBase
     }
 
     [Fact]
-    public async Task ReplaceToday_KeepsPeriod()
+    public async Task ReplaceToday_Periodic_KeepsPeriodAndTime_MarksUpdated()
     {
         var item = await AddItem(MeasureType.YesNo, Frequency.Periodic);
         var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = item.Id, NumberValue = 1, Period = DayPeriod.Morning });
+        var measuredAt = entry.Timestamp;
+        Clock.Now = Clock.Now.AddHours(10);
 
         entry.NumberValue = 0;
         entry.Period = DayPeriod.Evening;
         await _entries.ReplaceTodayValueAsync(entry);
 
-        Assert.Equal(DayPeriod.Morning, (await Db.Connection.GetAsync<Entry>(entry.Id)).Period);
+        var stored = await Db.Connection.GetAsync<Entry>(entry.Id);
+        Assert.Equal(DayPeriod.Morning, stored.Period);
+        Assert.Equal(measuredAt, stored.Timestamp);
+        Assert.True(stored.IsUpdated);
     }
 
     [Fact]
-    public async Task ReplaceToday_EntryOfPastDay_Throws()
+    public async Task ReplaceToday_EntryOfPastDay_ThrowsStale()
     {
         var weight = await AddItem(MeasureType.Number, Frequency.OncePerDay);
         var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = weight.Id, NumberValue = 72 });
@@ -140,7 +145,19 @@ public class EntryServiceTests : DatabaseTestBase
 
         entry.NumberValue = 70;
 
-        await Assert.ThrowsAsync<RuleViolationException>(() => _entries.ReplaceTodayValueAsync(entry));
+        await Assert.ThrowsAsync<StaleEntryException>(() => _entries.ReplaceTodayValueAsync(entry));
+    }
+
+    [Fact]
+    public async Task ReplaceToday_DeletedEntry_ThrowsStale()
+    {
+        var weight = await AddItem(MeasureType.Number, Frequency.OncePerDay);
+        var entry = await _entries.AddEntryAsync(new Entry { TrackItemId = weight.Id, NumberValue = 72 });
+        await Db.Connection.DeleteAsync(entry);
+
+        entry.NumberValue = 70;
+
+        await Assert.ThrowsAsync<StaleEntryException>(() => _entries.ReplaceTodayValueAsync(entry));
     }
 
     [Fact]

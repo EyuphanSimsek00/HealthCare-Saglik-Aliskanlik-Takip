@@ -133,6 +133,17 @@ public class EntryTextTests
     }
 
     [Fact]
+    public void TodayLine_DoesNotSplitEmoji()
+    {
+        var item = new TrackItem { MeasureType = MeasureType.Text };
+        var text = new string('a', 28) + "😊😊😊";
+
+        var line = EntryText.TodayLine(item, [new Entry { TextValue = text, Timestamp = Day }], []);
+
+        Assert.Equal($"Bugün: {new string('a', 28)}😊… (00:00)", line);
+    }
+
+    [Fact]
     public void Time_AddsUpdatedOnlyWhenUpdated()
     {
         var at = new DateTime(2026, 11, 15, 22, 35, 0);

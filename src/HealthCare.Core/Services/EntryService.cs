@@ -52,18 +52,22 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
     }
 
     /// <summary>
-    /// Ana ekranda "günde bir" ya da periyotlu kalemin bugünkü değerini değiştirir. Kaydın saati değiştirildiği an olur
-    /// ve kayıt "güncellendi" diye işaretlenir; kullanıcı son değeri ne zaman girdiğini görsün diye böyle istendi.
+    /// Ana ekranda "günde bir" ya da periyotlu kalemin bugünkü değerini değiştirir ve kaydı "güncellendi" diye işaretler.
+    /// Günde bir kalemde kaydın saati değiştirildiği an olur; kullanıcı son değeri ne zaman girdiğini görsün diye böyle istendi.
+    /// Periyotlu kalemde saat değişmez: sabah kaydı akşam güncellenince "Sabah, 21:30" gibi döneminin dışına düşmesin
+    /// ve gerçek ölçüm saati kaybolmasın (2026-11-16 kod incelemesi, kullanıcı onayladı).
     /// Kaydı düzelt sayfası bunu kullanmaz: orada saati kullanıcı kendisi seçtiği için <see cref="UpdateEntryAsync"/> çalışır.
     /// </summary>
+    /// <exception cref="StaleEntryException">Kayıt silinmiş ya da artık bugünün kaydı değil (ekran gece yarısından önce açıldıysa).</exception>
     public async Task<Entry> ReplaceTodayValueAsync(Entry changed)
     {
-        var original = await db.Connection.GetAsync<Entry>(changed.Id);
+        var original = await db.Connection.FindAsync<Entry>(changed.Id)
+            ?? throw new StaleEntryException("Bu kayıt artık yok; kartlar yenilendi.");
         var now = _time.GetLocalNow().DateTime;
         if (changed.TrackItemId != original.TrackItemId)
             throw new RuleViolationException("Kaydın kalemi değiştirilemez.");
         if (original.Date != now.Date)
-            throw new RuleViolationException("Ana ekrandan yalnızca bugünün kaydı güncellenebilir.");
+            throw new StaleEntryException("Gün değişti; kartlar yeni güne göre yenilendi. Değeri yeniden girebilirsin.");
 
         var item = await db.Connection.GetAsync<TrackItem>(original.TrackItemId);
         var previouslySelected = item.MeasureType == MeasureType.List ? ParseListValue(original.TextValue) : [];
@@ -71,7 +75,7 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
 
         changed.Date = original.Date;
         changed.Period = original.Period;
-        changed.Timestamp = now;
+        changed.Timestamp = item.Frequency == Frequency.Periodic ? original.Timestamp : now;
         changed.UpdatedAt = now;
         await EnsureNoDuplicateAsync(item, changed);
         await db.Connection.UpdateAsync(changed);
