@@ -61,10 +61,11 @@
 
         <!-- Tansiyon: büyük / küçük, birim mmHg. Değer hakkında renk ya da etiket yok. -->
         <Grid ColumnDefinitions="*,Auto,*,Auto" ColumnSpacing="8" Margin="0,6,0,0" IsVisible="{Binding ShowBloodPressure}">
-            <Entry Text="{Binding BpHighText}" Keyboard="Numeric" Placeholder="Büyük" MaxLength="5"
+            <Entry x:Name="BpHighEntry" Text="{Binding BpHighText}" Keyboard="Numeric" Placeholder="Büyük" MaxLength="5"
+                   ReturnType="Next" Completed="OnBpHighCompleted"
                    SemanticProperties.Description="Tansiyon büyük değer" />
             <Label Grid.Column="1" Text="/" FontSize="22" VerticalOptions="Center" />
-            <Entry Grid.Column="2" Text="{Binding BpLowText}" Keyboard="Numeric" Placeholder="Küçük" MaxLength="5"
+            <Entry x:Name="BpLowEntry" Grid.Column="2" Text="{Binding BpLowText}" Keyboard="Numeric" Placeholder="Küçük" MaxLength="5"
                    SemanticProperties.Description="Tansiyon küçük değer" />
             <Label Grid.Column="3" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
         </Grid>
