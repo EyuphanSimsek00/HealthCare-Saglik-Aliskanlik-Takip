@@ -9,7 +9,8 @@ namespace HealthCare.Core.Models;
 /// </summary>
 public static class EntryText
 {
-    private static readonly CultureInfo Turkish = new("tr-TR");
+    /// <summary>Core içinde ortak Türkçe kültür (sayı biçimi, büyük harf, ad karşılaştırma).</summary>
+    internal static readonly CultureInfo Turkish = new("tr-TR");
 
     /// <param name="options">Liste kaleminin seçenekleri (pasifler dahil); diğer tiplerde boş olabilir.</param>
     public static string Value(TrackItem item, Entry entry, IReadOnlyCollection<ListOption> options) => item.MeasureType switch

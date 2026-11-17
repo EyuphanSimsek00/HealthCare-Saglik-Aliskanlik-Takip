@@ -36,7 +36,9 @@ public class IconPicker : ContentView
 				},
 			};
 			var tap = new TapGestureRecognizer();
-			tap.Tapped += (_, _) => SelectedIcon = icon;
+			// Seçili olana yeniden dokunmak seçimi kaldırır: yanlışlıkla seçilen simgeden baş harfe dönebilmek için.
+			tap.Tapped += (_, _) => SelectedIcon = SelectedIcon == icon ? null : icon;
+			SemanticProperties.SetHint(chip, "Seçmek ya da seçimi kaldırmak için dokun");
 			chip.GestureRecognizers.Add(tap);
 
 			_chips.Add((icon, chip));

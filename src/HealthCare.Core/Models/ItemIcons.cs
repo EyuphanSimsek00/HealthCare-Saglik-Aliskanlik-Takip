@@ -8,7 +8,7 @@ namespace HealthCare.Core.Models;
 /// </summary>
 public static class ItemIcons
 {
-    private static readonly CultureInfo Turkish = new("tr-TR");
+    private static CultureInfo Turkish => EntryText.Turkish;
 
     // Hazır kalemlerin (baştan gelenler ve Kalem ekle'deki hazır kalemler) simgeleri. Ad büyük/küçük harf duyarsız eşlenir.
     private static readonly Dictionary<string, string> ByName = new(StringComparer.Create(Turkish, ignoreCase: true))
@@ -52,13 +52,19 @@ public static class ItemIcons
         return ByName.GetValueOrDefault(name) ?? ByNameInvariant.GetValueOrDefault(name);
     }
 
-    /// <summary>Simgesi kaydedilmemiş bir kalem için önerilen simge: hazır ad ya da ilaç; ikisi de değilse boş.</summary>
+    /// <summary>
+    /// Önerilen simge: hazır ad ya da ilaç; ikisi de değilse boş. Yalnızca iki yerde kullanılır: Kalem ekle'de hazır kalem
+    /// seçilince seçiciyi doldurmak ve eski kalemlere bir kez simge yazmak. Ekran öneriye bakmaz (bkz. <see cref="Display"/>).
+    /// </summary>
     public static string? Suggest(string name, MeasureType type) =>
         ForName(name) ?? (type == MeasureType.Medicine ? Medicine : null);
 
-    /// <summary>Ekranda gösterilecek simge. Simge yoksa adın baş harfi gösterilir; böylece her kalemin bir simgesi olur.</summary>
+    /// <summary>
+    /// Ekranda gösterilecek simge: kayıtlı simge, yoksa adın baş harfi. Simgeye yalnızca kayıt karar verir; ad bir hazır
+    /// adla eşleşse de simgesiz kalem simge almaz. Böylece seçicide görünen, kaydedilen ve ekranda görünen hep aynıdır.
+    /// </summary>
     public static string Display(TrackItem item) =>
-        !string.IsNullOrWhiteSpace(item.Icon) ? item.Icon : Suggest(item.Name, item.MeasureType) ?? Initial(item.Name);
+        !string.IsNullOrWhiteSpace(item.Icon) ? item.Icon : Initial(item.Name);
 
     private static string Initial(string name)
     {

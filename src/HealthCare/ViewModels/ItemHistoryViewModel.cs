@@ -115,7 +115,9 @@ public partial class ItemHistoryViewModel(
 			foreach (var item in await items.GetAllItemsAsync(area))
 			{
 				// Simge başta: kalem her ekranda aynı simgeyle tanınsın.
-				var label = area == Area.Health ? $"{ItemIcons.Display(item)} {item.Name} · {DisplayNames.Of(area)}" : $"{ItemIcons.Display(item)} {item.Name}";
+				var label = $"{ItemIcons.Display(item)} {item.Name}";
+				if (area == Area.Health)
+					label += $" · {DisplayNames.Of(area)}";
 				Items.Add(new Choice<TrackItem>(item, item.IsActive ? label : $"{label} (pasif)"));
 			}
 

@@ -42,7 +42,7 @@ public partial class EditItemViewModel(HealthCareDatabase database, TrackItemSer
 	[ObservableProperty]
 	public partial bool ShowOptions { get; set; }
 
-	/// <summary>Seçili simge; Kaydet ile yazılır. Simgesiz eski kalemde varsa hazır addan önerilen simge seçili gelir.</summary>
+	/// <summary>Seçili simge; Kaydet ile olduğu gibi yazılır (seçim kaldırılmışsa kalem simgesiz kalır).</summary>
 	[ObservableProperty]
 	public partial string? Icon { get; set; }
 
@@ -62,7 +62,7 @@ public partial class EditItemViewModel(HealthCareDatabase database, TrackItemSer
 		Name = _item.Name;
 		Unit = _item.Unit ?? "";
 		Dose = _item.Dose ?? "";
-		Icon = _item.Icon ?? ItemIcons.Suggest(_item.Name, _item.MeasureType);
+		Icon = _item.Icon;
 		ItemArea = _item.Area;
 		FixedInfo = $"{DisplayNames.Of(_item.Area)} · {DisplayNames.Of(_item.MeasureType)} · {DisplayNames.Of(_item.Frequency)}";
 		CanRename = !(_item.IsBuiltIn && _item.Name == BuiltInNames.Note);

@@ -31,11 +31,12 @@ public class ItemIconsTests
         Assert.Equal("🎯", ItemIcons.Display(new TrackItem { Name = "Uyku", Icon = "🎯" }));
 
     [Fact]
-    public void Display_MedicineWithoutIcon_ShowsPill() =>
-        Assert.Equal("💊", ItemIcons.Display(new TrackItem { Name = "Kas gevşetici", MeasureType = MeasureType.Medicine }));
+    public void Suggest_MedicineGetsPill() =>
+        Assert.Equal("💊", ItemIcons.Suggest("Kas gevşetici", MeasureType.Medicine));
 
     [Theory]
     [InlineData("yürüyüş", "Y")]
+    [InlineData("su", "S")] // hazır adla eşleşse de simgesiz kalem öneri almaz; yalnızca kayıt karar verir
     [InlineData("ishal", "İ")] // Türkçe büyük harf
     [InlineData("  ", "•")]
     public void Display_UnknownWithoutIcon_ShowsInitial(string name, string expected) =>
