@@ -81,6 +81,7 @@ public class DatabaseTests : DatabaseTestBase
     {
         // 2026-11-17 öncesi kalemlerin simgesi yoktu. Hazır adlar ve ilaçlar simge alır; bilinmeyen boş kalır (baş harf gösterilir).
         await Db.Connection.ExecuteAsync("UPDATE TrackItem SET Icon = NULL");
+        await Db.Connection.ExecuteAsync("PRAGMA user_version = 0"); // simge gelmeden önceki veri tabanı
         await Db.Connection.InsertAllAsync(new[]
         {
             new TrackItem { Name = "Kilo", Area = Area.Health, MeasureType = MeasureType.Number },
@@ -99,6 +100,20 @@ public class DatabaseTests : DatabaseTestBase
         Assert.Equal("💊", icons["Kas gevşetici"]);
         Assert.Null(icons["Yürüyüş"]);
         Assert.Equal("☕", icons["Kahve"]); // kullanıcının seçtiği simgeye dokunulmaz
+    }
+
+    [Fact]
+    public async Task Init_IconUpgradeRunsOnce_LaterIconlessItemStaysEmpty()
+    {
+        // Simge geldikten sonra eklenmiş simgesiz kalem, adı hazır bir adla eşleşse de sonraki açılışta simge almaz.
+        await Db.Connection.InsertAsync(new TrackItem { Name = "Su", Area = Area.Daily, MeasureType = MeasureType.Number });
+
+        var reopened = new HealthCareDatabase(DatabasePath, Clock);
+        await reopened.InitAsync();
+        var water = (await reopened.Connection.Table<TrackItem>().ToListAsync()).Single(i => i.Name == "Su");
+        await reopened.CloseAsync();
+
+        Assert.Null(water.Icon);
     }
 
     [Fact]

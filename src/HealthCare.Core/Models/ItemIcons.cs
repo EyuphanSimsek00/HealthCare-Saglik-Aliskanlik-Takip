@@ -42,8 +42,15 @@ public static class ItemIcons
         "🍎", "☕", "🧘", "🚶", "🌡️", "🤧", "🦷", "🎯",
     ];
 
+    // Türkçe karşılaştırmada "KITAP" (İngilizce klavyedeki noktasız büyük I) "kitap" ile eşleşmez; ikinci deneme bunun için.
+    private static readonly Dictionary<string, string> ByNameInvariant = new(ByName, StringComparer.InvariantCultureIgnoreCase);
+
     /// <summary>Hazır kalem adının simgesi; hazır değilse boş.</summary>
-    public static string? ForName(string name) => ByName.GetValueOrDefault(name.Trim());
+    public static string? ForName(string name)
+    {
+        name = name.Trim();
+        return ByName.GetValueOrDefault(name) ?? ByNameInvariant.GetValueOrDefault(name);
+    }
 
     /// <summary>Simgesi kaydedilmemiş bir kalem için önerilen simge: hazır ad ya da ilaç; ikisi de değilse boş.</summary>
     public static string? Suggest(string name, MeasureType type) =>

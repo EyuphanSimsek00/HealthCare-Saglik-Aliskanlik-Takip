@@ -138,7 +138,8 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
     /// <summary>
     /// Kalemi düzenler: ad, birim (yalnızca sayı) ve doz (yalnızca ilaç). Ölçüm tipi, alan ve sıklık değişmez
     /// (eski kayıtlar anlamını yitirmesin). Not kaleminin adı değişmez; aktif kalemde aynı alanda aynı ad olamaz.
-    /// Simge boş verilirse değişmez (simge seçici her zaman bir simge seçili tutar; simgeyi silmek diye bir işlem yok).
+    /// Simge boş verilirse değişmez: simgeyi silmek diye bir işlem yok. Simgesiz kalemde seçici boş açılır; kullanıcı
+    /// bir simge seçmezse kalem simgesiz kalır ve ekranda adının baş harfi görünür.
     /// </summary>
     public async Task UpdateItemAsync(int itemId, string name, string? unit, string? dose, string? icon = null)
     {

@@ -35,7 +35,6 @@ public class IconPicker : ContentView
 					VerticalOptions = LayoutOptions.Center,
 				},
 			};
-			SemanticProperties.SetDescription(chip, $"Simge {icon}");
 			var tap = new TapGestureRecognizer();
 			tap.Tapped += (_, _) => SelectedIcon = icon;
 			chip.GestureRecognizers.Add(tap);
@@ -59,6 +58,8 @@ public class IconPicker : ContentView
 		foreach (var (icon, chip) in _chips)
 		{
 			var selected = icon == SelectedIcon;
+			// Ekran okuyucu seçili olanı renkten anlayamaz; açıklamada söylenir.
+			SemanticProperties.SetDescription(chip, selected ? $"Simge {icon}, seçili" : $"Simge {icon}");
 			chip.SetDynamicResource(BackgroundColorProperty, selected ? "AreaAccent" : "AreaBackground");
 			chip.SetDynamicResource(Border.StrokeProperty, selected ? "AreaAccent" : "AreaEdge");
 		}

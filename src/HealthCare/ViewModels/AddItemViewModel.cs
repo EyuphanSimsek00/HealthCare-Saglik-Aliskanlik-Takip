@@ -266,7 +266,8 @@ public partial class AddItemViewModel : ObservableObject
 			Unit = ShowUnit && !string.IsNullOrWhiteSpace(Unit) ? Unit.Trim() : null,
 			Dose = ShowDose && !string.IsNullOrWhiteSpace(Dose) ? Dose.Trim() : null,
 			MultiSelect = ShowListOptions && MultiSelect,
-			Icon = Icon,
+			// Simge seçilmediyse ekranda görünecek olan (hazır ad ya da ilaç) kaydedilir; form ile kayıt aynı şeyi göstersin.
+			Icon = Icon ?? ItemIcons.Suggest(Name, type),
 		};
 
 		try

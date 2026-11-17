@@ -42,10 +42,10 @@
                             <Label Text="⠿" FontSize="22" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
                             <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                                 <!-- Simge adın yanında; adım D (kart yenileme) bunu ayrı bir simge kutusuna taşıyacak. -->
-                                <HorizontalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                     <Label Text="{Binding Icon}" Style="{StaticResource CardTitle}" />
-                                    <Label Text="{Binding Name}" Style="{StaticResource CardTitle}" />
-                                </HorizontalStackLayout>
+                                    <Label Grid.Column="1" Text="{Binding Name}" Style="{StaticResource CardTitle}" />
+                                </Grid>
                                 <Label Text="{Binding Details}" Style="{StaticResource CardDetail}" />
                                 <Label Text="Not alanına bağlı olduğu için pasife çekilemez." Style="{StaticResource CardDetail}"
                                        IsVisible="{Binding ShowNoteHint}" />
@@ -71,10 +71,10 @@
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                             <VerticalStackLayout Spacing="2" VerticalOptions="Center">
                                                 <!-- Simge adın yanında; adım D (kart yenileme) bunu ayrı bir simge kutusuna taşıyacak. -->
-                                                <HorizontalStackLayout Spacing="8">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                                     <Label Text="{Binding Icon}" Style="{StaticResource CardTitle}" />
-                                                    <Label Text="{Binding Name}" Style="{StaticResource CardTitle}" />
-                                                </HorizontalStackLayout>
+                                                    <Label Grid.Column="1" Text="{Binding Name}" Style="{StaticResource CardTitle}" />
+                                                </Grid>
                                                 <Label Text="{Binding Details}" Style="{StaticResource CardDetail}" />
                                             </VerticalStackLayout>
                                             <Button Grid.Column="1" Text="Yeniden aktif et" VerticalOptions="Center"

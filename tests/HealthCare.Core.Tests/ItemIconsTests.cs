@@ -19,9 +19,12 @@ public class ItemIconsTests
     public void Choices_AreUnique() =>
         Assert.Equal(ItemIcons.Choices.Count, ItemIcons.Choices.Distinct().Count());
 
-    [Fact]
-    public void ForName_IgnoresCaseAndSpaces() =>
-        Assert.Equal("🩸", ItemIcons.ForName("  KAN ŞEKERİ "));
+    [Theory]
+    [InlineData("  KAN ŞEKERİ ", "🩸")]
+    [InlineData("KITAP OKUMA", "📖")] // İngilizce klavye: noktasız büyük I
+    [InlineData("İLAÇ", "💊")]
+    public void ForName_IgnoresCaseAndSpaces(string name, string expected) =>
+        Assert.Equal(expected, ItemIcons.ForName(name));
 
     [Fact]
     public void Display_SavedIconWins() =>
