@@ -17,7 +17,18 @@ public class HealthCareDatabase
         Connection = new SQLiteAsyncConnection(databasePath,
             SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.SharedCache);
         _time = time ?? TimeProvider.System;
+        // sqlite-net her ekleme, güncelleme ve silmede bu olayı verir; servislerin her yazma yerine ayrı ayrı sayaç
+        // eklemeye gerek kalmaz, ileride eklenen yazmalar da kendiliğinden sayılır.
+        Connection.GetConnection().TableChanged += (_, _) => Interlocked.Increment(ref _version);
     }
+
+    private long _version;
+
+    /// <summary>
+    /// Veri her değiştiğinde artan sayaç. Ana ekran başka sayfadan dönünce buna bakar: değişmediyse kartları yeniden
+    /// kurmaz, kaydedilmemiş seçimler olduğu gibi kalır. Yalnızca uygulama açıkken anlamlıdır, kalıcı değildir.
+    /// </summary>
+    public long Version => Interlocked.Read(ref _version);
 
     private Task? _init;
 

@@ -12,7 +12,7 @@ using Entry = HealthCare.Core.Models.Entry;
 namespace HealthCare.ViewModels;
 
 /// <summary>Ana ekran: bugünün tarihi, seçili alanın (Günlük/Sağlık) aktif kalemleri ve değer girişi.</summary>
-public partial class TodayViewModel(HealthCareDatabase database, TrackItemService items, EntryService entries, AppSettings settings) : ObservableObject
+public partial class TodayViewModel(HealthCareDatabase database, TrackItemService items, EntryService entries, AppSettings settings, TodayDrafts keptDrafts) : ObservableObject
 {
 	/// <summary>Kaydettikten sonra "en üste dön" ayarı açıksa sayfa kaydırmayı başa alır.</summary>
 	public event Action? ScrollToTopRequested;
@@ -83,11 +83,59 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 			await LoadAsync();
 	}
 
+	/// <summary>Kartlar kurulduğunda veri tabanının sayacı; değişmediyse sayfa yeniden yüklenmez.</summary>
+	private long _loadedVersion = -1;
+
+	/// <summary>
+	/// Sayfa her göründüğünde çağrılır. Başka sayfada veri değişmediyse (yalnızca Geçmiş'e bakıp dönmek gibi) ve gün aynıysa
+	/// hiçbir şey yapılmaz: kaydedilmemiş seçimler olduğu gibi kalır, boşuna veri tabanı da okunmaz.
+	/// </summary>
+	public async Task LoadIfChangedAsync()
+	{
+		if (_loadedDate == DateTime.Now.Date && _loadedVersion == database.Version)
+			return;
+		await LoadAsync();
+	}
+
+	/// <summary>Kartlardaki kaydedilmemiş değerler, kalem numarasına göre.</summary>
+	private Dictionary<int, CardDraft> CurrentDrafts() =>
+		_cardsByArea.Values.SelectMany(cards => cards)
+			.Select(card => (card.Item.Id, Draft: card.TakeDraft()))
+			.Where(d => d.Draft is not null)
+			.ToDictionary(d => d.Id, d => d.Draft!);
+
+	/// <summary>
+	/// Sayfa kaybolurken çağrılır: Shell başka menü sayfasına geçince bu sayfayı ve modelini atabiliyor; kaydedilmemiş
+	/// değerler ve yarım not yeni kurulan sayfaya taşınsın diye bir kenara yazılır.
+	/// </summary>
+	public void KeepDrafts()
+	{
+		if (_loadedDate != default)
+			keptDrafts.Keep(_loadedDate, CurrentDrafts(), NoteText);
+	}
+
+	/// <summary>
+	/// Kartları veri tabanından baştan kurar ve her kalemin kaydedilmemiş değerini yeni kartına taşır (kalem pasife
+	/// çekildiyse düşer). Değerler, aynı sayfa yeniden yükleniyorsa eski kartlardan, sayfa yeni kurulduysa bir önceki
+	/// sayfanın bıraktıklarından gelir. Gün değiştiyse taşınmaz: dünkü değer bugüne kaydedilmesin (kullanıcı kararı).
+	/// </summary>
 	public async Task LoadAsync()
 	{
 		await database.InitAsync();
 		var today = DateTime.Now.Date;
+		IReadOnlyDictionary<int, CardDraft> drafts;
+		if (_loadedDate == default)
+		{
+			var kept = keptDrafts.Take(today);
+			drafts = kept.Cards;
+			if (NoteText.Length == 0)
+				NoteText = kept.Note;
+		}
+		else
+			drafts = _loadedDate == today ? CurrentDrafts() : new Dictionary<int, CardDraft>();
 		_loadedDate = today;
+		// Sayaç okumadan önce alınır: okuma sırasında bir yazma olursa bir sonraki görünüşte yine yüklensin.
+		var version = database.Version;
 		DateText = today.ToString("d MMMM dddd", Turkish);
 
 		var todayList = await entries.GetEntriesForDateAsync(today);
@@ -110,12 +158,16 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 				var options = item.MeasureType == MeasureType.List
 					? await items.GetOptionsAsync(item.Id, includeInactive: true)
 					: [];
-				cards.Add(new ItemCardViewModel(item, todayEntries[item.Id].ToList(), options, RefreshHasChanges) { SaveNow = SaveCardNowAsync });
+				var card = new ItemCardViewModel(item, todayEntries[item.Id].ToList(), options, RefreshHasChanges) { SaveNow = SaveCardNowAsync };
+				if (drafts.TryGetValue(item.Id, out var draft))
+					card.ApplyDraft(draft);
+				cards.Add(card);
 			}
 			_cardsByArea[area] = cards;
 		}
 		ShowCardsOfSelectedArea();
 		await RefreshFlowSummaryAsync(todayList);
+		_loadedVersion = version;
 	}
 
 	// --- Günün akışı bağlantısı (akışın kendisi ayrı sayfada) ---
@@ -264,6 +316,8 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	{
 		RefreshHasChanges();
 		await RefreshFlowSummaryAsync(await entries.GetEntriesForDateAsync(DateTime.Now.Date));
+		// Kartlar kendi kaydını yerinde güncelledi; sayfaya dönünce bu kayıt yüzünden boşuna yeniden yüklenmesin.
+		_loadedVersion = database.Version;
 		// Bildirim ekran güncellendikten sonra: arada bir hata olursa "kaydedildi" denip ekran yarım kalmasın.
 		SavedNotice?.Invoke(notice);
 		if (settings.ScrollToTopAfterSave)
@@ -322,6 +376,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		var todayList = await entries.GetEntriesForDateAsync(DateTime.Now.Date);
 		NoteSummary = NoteSummaryText(todayList.Where(e => e.TrackItemId == _noteItem.Id).ToList());
 		await RefreshFlowSummaryAsync(todayList);
+		_loadedVersion = database.Version;
 		SavedNotice?.Invoke("Not kaydedildi");
 	}
 }
