@@ -56,7 +56,7 @@
                     SemanticProperties.Description="Bir azalt" />
             <Border Grid.Column="1" Style="{StaticResource InputField}">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                    <Entry Text="{Binding NumberText}" Keyboard="Numeric" Placeholder="Değer" MaxLength="12"
+                    <Entry Text="{Binding NumberText}" Keyboard="Numeric" Placeholder="Değer" MaxLength="{Binding NumberMaxLength}"
                            FontSize="18" HorizontalTextAlignment="Center" VerticalOptions="Center" />
                     <Label Grid.Column="1" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
                 </Grid>

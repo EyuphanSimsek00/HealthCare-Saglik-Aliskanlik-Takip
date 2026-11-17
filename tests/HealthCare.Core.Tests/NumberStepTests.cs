@@ -29,6 +29,31 @@ public class NumberStepTests
     }
 
     [Fact]
+    public void Apply_ResultLongerThanBox_IsLeftAlone()
+    {
+        // Kutu 12 karakter alıyor; 13 haneli sonuç kırpılıp değeri on kat küçültürdü.
+        Assert.Equal("999999999999", NumberStep.Apply("999999999999", 1, maxLength: 12));
+        Assert.Equal("100", NumberStep.Apply("99", 1, maxLength: 3));
+    }
+
+    [Theory]
+    [InlineData("7,5", 7.5)]
+    [InlineData("7.5", 7.5)]
+    [InlineData(" 12 ", 12)]
+    public void TryParse_AcceptsCommaAndDot(string text, double expected)
+    {
+        Assert.True(NumberStep.TryParse(text, out var number));
+        Assert.Equal(expected, number);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("1,2,3")]
+    [InlineData("abc")]
+    public void TryParse_RejectsUnreadable(string text) =>
+        Assert.False(NumberStep.TryParse(text, out _));
+
+    [Fact]
     public void Apply_UnreadableText_IsLeftAlone() =>
         Assert.Equal("1,2,3", NumberStep.Apply("1,2,3", 1));
 }

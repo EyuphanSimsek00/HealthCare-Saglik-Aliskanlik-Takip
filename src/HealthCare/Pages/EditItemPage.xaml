@@ -17,7 +17,14 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="6">
                     <Label Text="Ad" FontAttributes="Bold" />
+                    <!-- Ad değiştirilemiyorsa (Not) kutu soluk ve zeminsiz: dokunulabilir bir kutu gibi görünmesin. -->
                     <Border Style="{StaticResource InputField}">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding CanRename}" Value="False">
+                                <Setter Property="BackgroundColor" Value="Transparent" />
+                                <Setter Property="Opacity" Value="0.6" />
+                            </DataTrigger>
+                        </Border.Triggers>
                         <Entry Text="{Binding Name}" MaxLength="40" IsEnabled="{Binding CanRename}" VerticalOptions="Center" />
                     </Border>
                     <Label Text="Not kaleminin adı sabittir; not alanı bu kaleme bağlıdır." Style="{StaticResource CardDetail}"

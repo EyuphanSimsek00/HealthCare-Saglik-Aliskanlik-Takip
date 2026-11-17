@@ -49,9 +49,16 @@ public static class MauiProgram
 			handler.PlatformView.BackgroundTintList = transparent);
 		Microsoft.Maui.Handlers.EditorHandler.Mapper.AppendToMapping("NoUnderline", (handler, _) =>
 			handler.PlatformView.BackgroundTintList = transparent);
-		// Seçici (Picker) de Android'de bir yazı kutusu; çerçeveli kutuların yanında çizgili kalmasın.
+		// Seçici (Picker) de Android'de bir yazı kutusu; çerçeveli kutuların yanında çizgili kalmasın. Sağına ▾ işareti
+		// konuyor (PickerArrow); uzun bir seçenek adı işaretin altına girmesin diye sağda ona yer bırakılıyor. Dokunma
+		// alanı yine kutunun tamamı.
 		Microsoft.Maui.Handlers.PickerHandler.Mapper.AppendToMapping("NoUnderline", (handler, _) =>
-			handler.PlatformView.BackgroundTintList = transparent);
+		{
+			var view = handler.PlatformView;
+			view.BackgroundTintList = transparent;
+			var arrowSpace = (int)(24 * view.Resources!.DisplayMetrics!.Density);
+			view.SetPadding(view.PaddingLeft, view.PaddingTop, arrowSpace, view.PaddingBottom);
+		});
 #endif
 
 		// Veri yalnızca telefonda: uygulamanın kendi klasöründe tek SQLite dosyası.

@@ -31,13 +31,17 @@ public static class InputFocus
 	private static void OnUnfocused(object? sender, FocusEventArgs e) => PaintBox(sender, "AreaEdge");
 
 	// DynamicResource olarak verilir ki odak varken alan değişirse kenar da yeni alanın rengine geçsin.
+	// Yalnızca InputField kutusu boyanır: kutusuz bir giriş yanlışlıkla kartın kenarını değiştirmesin.
 	private static void PaintBox(object? sender, string key)
 	{
+		if (Application.Current?.Resources.TryGetValue("InputField", out var style) != true)
+			return;
 		for (var parent = (sender as Element)?.Parent; parent is not null; parent = parent.Parent)
 		{
-			if (parent is Border box)
+			if (parent is Border border)
 			{
-				box.SetDynamicResource(Border.StrokeProperty, key);
+				if (border.Style == style)
+					border.SetDynamicResource(Border.StrokeProperty, key);
 				return;
 			}
 		}
