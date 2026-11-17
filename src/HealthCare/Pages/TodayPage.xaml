@@ -75,7 +75,7 @@
             <!-- Not hazır bir Günlük kalemi; Sağlık görünümünde gösterilmez. -->
             <Border Style="{StaticResource Card}" Margin="0,8,0,0" IsVisible="{Binding IsDaily}">
                 <VerticalStackLayout Spacing="2">
-                    <Label Text="Not" Style="{StaticResource CardTitle}" />
+                    <views:ItemTitle Icon="{Binding NoteIcon}" Title="Not" />
                     <Label Text="{Binding NoteSummary}" Style="{StaticResource CardDetail}" IsVisible="{Binding HasNoteSummary}" />
                     <Label Text="Notlarını görüntüle ›" FontFamily="MontserratSemibold" TextColor="{DynamicResource AreaStrong}"
                            IsVisible="{Binding HasNoteSummary}" Padding="0,6">

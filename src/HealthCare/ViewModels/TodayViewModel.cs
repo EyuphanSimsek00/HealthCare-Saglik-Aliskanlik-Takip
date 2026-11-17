@@ -103,6 +103,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 				if (item.IsBuiltIn && item.Name == BuiltInNames.Note)
 				{
 					_noteItem = item;
+					NoteIcon = ItemIcons.Display(item);
 					NoteSummary = NoteSummaryText(todayEntries[item.Id].ToList());
 					continue;
 				}
@@ -258,6 +259,10 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	public int NoteMaxLength => 1000;
 
 	private TrackItem? _noteItem;
+
+	/// <summary>Not kartının başlığındaki simge (Not kaleminin simgesi; düzenlenirse o görünür).</summary>
+	[ObservableProperty]
+	public partial string NoteIcon { get; set; } = "📝";
 
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(HasNote), nameof(ShowNoteSave))]
