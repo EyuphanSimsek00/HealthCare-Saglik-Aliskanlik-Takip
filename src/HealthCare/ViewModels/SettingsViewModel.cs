@@ -35,6 +35,21 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 	[NotifyPropertyChangedFor(nameof(IsDaily), nameof(IsHealth))]
 	public partial Area SelectedArea { get; set; } = settings.LastArea;
 
+	// Sayfa bir kez oluşup açık kalıyor. Ana ekranda alan değiştiyse Ayarlar ona uyar; değişmediyse (ör. Düzenle'den dönüş)
+	// kullanıcının burada seçtiği alan korunur.
+	private Area _homeAreaAtLastOpen = settings.LastArea;
+
+	/// <summary>Sayfa her göründüğünde: ana ekranın alanı değiştiyse onu seç, sonra listeyi yükle.</summary>
+	public Task AppearAsync()
+	{
+		if (settings.LastArea != _homeAreaAtLastOpen)
+		{
+			_homeAreaAtLastOpen = settings.LastArea;
+			SelectedArea = settings.LastArea;
+		}
+		return LoadAsync();
+	}
+
 	public bool IsDaily => SelectedArea == Area.Daily;
 
 	public bool IsHealth => SelectedArea == Area.Health;
@@ -67,10 +82,17 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 	[ObservableProperty]
 	public partial bool IsEmpty { get; set; }
 
+	// Yüklemeler üst üste binebilir (sayfa açılırken alan değiştirmek gibi); yalnızca en son başlayanın sonucu listeye yazılır,
+	// yoksa Sağlık seçiliyken Günlük kalemleri görünebilir.
+	private int _loadVersion;
+
 	public async Task LoadAsync()
 	{
+		var version = ++_loadVersion;
 		await database.InitAsync();
 		var all = await items.GetAllItemsAsync(SelectedArea);
+		if (version != _loadVersion)
+			return;
 		var active = all.Where(i => i.IsActive).ToList();
 
 		ActiveItems.Clear();
@@ -86,9 +108,24 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 		IsEmpty = all.Count == 0;
 	}
 
-	/// <summary>Sürükleme bitince listenin yeni sırası kaydedilir.</summary>
-	public Task SaveOrderAsync() =>
-		RunAsync(() => items.ReorderItemsAsync(SelectedArea, ActiveItems.Select(r => r.Item.Id).ToList()), "Sıra kaydedilemedi");
+	/// <summary>
+	/// Sürükleme bitince listenin yeni sırası kaydedilir. Başarılıysa liste yeniden kurulmaz: sıra ekranda zaten doğru ve
+	/// sürükleme animasyonu bitmeden listeyi boşaltmak satırların zıplamasına yol açabilir.
+	/// Olay işleyicisi async void olduğu için her hata burada yakalanır; yoksa uygulama kapanır.
+	/// </summary>
+	public async Task SaveOrderAsync()
+	{
+		try
+		{
+			await items.ReorderItemsAsync(SelectedArea, ActiveItems.Select(r => r.Item.Id).ToList());
+		}
+		catch (Exception ex)
+		{
+			var message = ex is RuleViolationException ? ex.Message : "Sıra kaydedilirken bir sorun oluştu.";
+			await Shell.Current.DisplayAlertAsync("Sıra kaydedilemedi", message, "Tamam");
+			await LoadAsync();
+		}
+	}
 
 	/// <summary>Satırdaki ⋮: Düzenle ve (Not hariç) Pasife çek. İki ayrı düğme satırı kalabalıklaştırıyordu.</summary>
 	[RelayCommand]

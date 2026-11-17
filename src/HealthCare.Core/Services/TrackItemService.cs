@@ -123,13 +123,12 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
     public async Task ReorderItemsAsync(Area area, IReadOnlyList<int> orderedIds)
     {
         var active = await GetActiveItemsAsync(area);
+        var byId = active.ToDictionary(i => i.Id);
         // Ekran eski bir listeyi gösteriyor olabilir (ör. arada kalem pasife çekildi); yarım bir sırayı yazmak
         // kalemleri yanlış yere atar, o yüzden liste birebir tutmuyorsa hiçbir şey yazılmaz.
-        if (orderedIds.Count != active.Count || orderedIds.Distinct().Count() != active.Count
-            || !orderedIds.All(id => active.Any(i => i.Id == id)))
+        if (orderedIds.Count != byId.Count || !orderedIds.ToHashSet().SetEquals(byId.Keys))
             throw new RuleViolationException("Kalem listesi değişmiş; sıra kaydedilemedi.");
 
-        var byId = active.ToDictionary(i => i.Id);
         for (var i = 0; i < orderedIds.Count; i++)
             byId[orderedIds[i]].SortOrder = i;
         await db.Connection.UpdateAllAsync(active);
