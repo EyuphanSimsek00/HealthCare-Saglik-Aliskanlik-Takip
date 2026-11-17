@@ -21,7 +21,17 @@
         <VerticalStackLayout Spacing="12" Padding="20,12,20,12">
             <views:AreaSelector SelectedArea="{Binding SelectedArea}" Command="{Binding SelectAreaCommand}" />
 
-            <Label Text="Bu alanda henüz kalem yok." Style="{StaticResource CardDetail}" IsVisible="{Binding IsEmpty}" />
+            <!-- Boş durum (modern ek 6): ana ekrandakiyle aynı kart; buradan da kalem eklenebilir. -->
+            <Border Style="{StaticResource Card}" IsVisible="{Binding IsEmpty}" Padding="20,24">
+                <VerticalStackLayout Spacing="8">
+                    <Border WidthRequest="64" HeightRequest="64" StrokeThickness="0" StrokeShape="RoundRectangle 20"
+                            BackgroundColor="{DynamicResource AreaSoft}" HorizontalOptions="Center">
+                        <Label Text="{Binding EmptyIcon}" FontSize="32" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <Label Text="Bu alanda henüz kalem yok" Style="{StaticResource CardTitle}" HorizontalTextAlignment="Center" />
+                    <Button Text="+ Kalem ekle" Command="{Binding AddItemCommand}" HorizontalOptions="Center" Padding="24,0" Margin="0,8,0,0" />
+                </VerticalStackLayout>
+            </Border>
             <VerticalStackLayout Spacing="2" IsVisible="{Binding HasActive}">
                 <Label Text="{Binding ActiveHeader}" Style="{StaticResource CardTitle}" />
                 <Label Text="Sırayı değiştirmek için kalemi basılı tutup sürükle." Style="{StaticResource CardDetail}" />

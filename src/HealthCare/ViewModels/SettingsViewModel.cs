@@ -49,6 +49,15 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 		return LoadAsync();
 	}
 
+	/// <summary>Boş alan kartındaki büyük simge: Sağlık'ta stetoskop, Günlük'te filiz.</summary>
+	public string EmptyIcon => SelectedArea == Area.Health ? "🩺" : "🌱";
+
+	partial void OnSelectedAreaChanged(Area value) => OnPropertyChanged(nameof(EmptyIcon));
+
+	/// <summary>Boş alan kartındaki "+ Kalem ekle": Kalem ekle seçili alanla açılır.</summary>
+	[RelayCommand]
+	private Task AddItemAsync() => Shell.Current.GoToAsync($"{nameof(AddItemPage)}?area={SelectedArea}");
+
 	[RelayCommand]
 	private async Task SelectAreaAsync(Area area)
 	{

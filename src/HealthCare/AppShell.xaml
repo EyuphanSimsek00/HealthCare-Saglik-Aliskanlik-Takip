@@ -5,9 +5,14 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:pages="clr-namespace:HealthCare.Pages"
+    xmlns:views="clr-namespace:HealthCare.Views"
     Title="healthCare"
     FlyoutBehavior="Flyout"
     FlyoutBackgroundColor="{StaticResource PageBackground}">
+
+    <Shell.Resources>
+        <views:MenuIconConverter x:Key="MenuIcon" />
+    </Shell.Resources>
 
     <Shell.FlyoutHeader>
         <VerticalStackLayout Padding="24,40,24,16">
@@ -35,7 +40,11 @@
                         </VisualStateGroup>
                     </VisualStateGroupList>
                 </VisualStateManager.VisualStateGroups>
-                <Label Text="{Binding Title}" FontFamily="MontserratSemibold" FontSize="17" TextColor="{StaticResource TextPrimary}" />
+                <Grid ColumnDefinitions="32,*" ColumnSpacing="12">
+                    <Label Text="{Binding Title, Converter={StaticResource MenuIcon}}" FontSize="20" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="{Binding Title}" FontFamily="MontserratSemibold" FontSize="17"
+                           TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
+                </Grid>
             </Grid>
         </DataTemplate>
     </Shell.ItemTemplate>
