@@ -4,10 +4,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:HealthCare.ViewModels"
              xmlns:views="clr-namespace:HealthCare.Views"
-             xmlns:models="clr-namespace:HealthCare.Core.Models;assembly=HealthCare.Core"
+             xmlns:services="clr-namespace:HealthCare.Services"
              x:Class="HealthCare.Pages.TodayPage"
              x:DataType="vm:TodayViewModel"
              Shell.NavBarIsVisible="False"
+             services:AreaTheme.Area="{Binding SelectedArea}"
+             BackgroundColor="{DynamicResource AreaBackground}"
              Title="Bugün">
 
     <Grid RowDefinitions="*,Auto">
@@ -26,40 +28,8 @@
                     <Label Text="{Binding DateText}" FontFamily="MontserratSemibold" FontSize="22" />
                 </VerticalStackLayout>
 
-                <Border Grid.Column="2" StrokeThickness="0" StrokeShape="RoundRectangle 18"
-                        BackgroundColor="{StaticResource PrimarySoft}" Padding="4" VerticalOptions="Center">
-                    <HorizontalStackLayout Spacing="4">
-                        <!-- Seçili alanın zemini dolu, diğeri soluk; dokununca alan değişir ve hatırlanır. -->
-                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="14,6"
-                                BackgroundColor="Transparent" Opacity="0.6"
-                                SemanticProperties.Description="Günlük alanını göster">
-                            <Border.Triggers>
-                                <DataTrigger TargetType="Border" Binding="{Binding IsDaily}" Value="True">
-                                    <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-                                    <Setter Property="Opacity" Value="1" />
-                                </DataTrigger>
-                            </Border.Triggers>
-                            <Border.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding SelectAreaCommand}" CommandParameter="{x:Static models:Area.Daily}" />
-                            </Border.GestureRecognizers>
-                            <Label Text="Günlük" FontFamily="MontserratSemibold" TextColor="{StaticResource OnPrimary}" />
-                        </Border>
-                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="14,6"
-                                BackgroundColor="Transparent" Opacity="0.6"
-                                SemanticProperties.Description="Sağlık alanını göster">
-                            <Border.Triggers>
-                                <DataTrigger TargetType="Border" Binding="{Binding IsHealth}" Value="True">
-                                    <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-                                    <Setter Property="Opacity" Value="1" />
-                                </DataTrigger>
-                            </Border.Triggers>
-                            <Border.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding SelectAreaCommand}" CommandParameter="{x:Static models:Area.Health}" />
-                            </Border.GestureRecognizers>
-                            <Label Text="Sağlık" FontFamily="MontserratSemibold" TextColor="{StaticResource OnPrimary}" />
-                        </Border>
-                    </HorizontalStackLayout>
-                </Border>
+                <views:AreaSelector Grid.Column="2" VerticalOptions="Center"
+                                    SelectedArea="{Binding SelectedArea}" Command="{Binding SelectAreaCommand}" />
             </Grid>
 
             <!-- Sağlık alanı boş başlar; kullanıcı ilk kalemi eklediğinde dolar. Yorum yapılmaz, yalnızca ne eklenebileceği söylenir. -->
@@ -89,7 +59,7 @@
             </VerticalStackLayout>
 
             <Button Text="+ Kalem ekle" Command="{Binding AddItemCommand}"
-                    BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}"
+                    BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}"
                     HorizontalOptions="Center" Margin="0,4,0,0" />
 
             <!-- Not alanı: her not "Not" kalemine ayrı kayıt olur. Kendi Kaydet butonu kalemlerinkinden bağımsızdır. -->
@@ -98,7 +68,7 @@
                 <VerticalStackLayout Spacing="2">
                     <Label Text="Not" Style="{StaticResource CardTitle}" />
                     <Label Text="{Binding NoteSummary}" Style="{StaticResource CardDetail}" IsVisible="{Binding HasNoteSummary}" />
-                    <Label Text="Notlarını görüntüle ›" FontFamily="MontserratSemibold" TextColor="{StaticResource PrimaryStrong}"
+                    <Label Text="Notlarını görüntüle ›" FontFamily="MontserratSemibold" TextColor="{DynamicResource AreaStrong}"
                            IsVisible="{Binding HasNoteSummary}" Padding="0,6">
                         <Label.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding OpenNotesCommand}" />
@@ -118,10 +88,10 @@
                 </Border.GestureRecognizers>
                 <Grid ColumnDefinitions="*,Auto">
                     <VerticalStackLayout Spacing="2">
-                        <Label Text="Günün akışını görüntüle" Style="{StaticResource CardTitle}" TextColor="{StaticResource PrimaryStrong}" />
+                        <Label Text="Günün akışını görüntüle" Style="{StaticResource CardTitle}" TextColor="{DynamicResource AreaStrong}" />
                         <Label Text="{Binding FlowSummary}" Style="{StaticResource CardDetail}" />
                     </VerticalStackLayout>
-                    <Label Grid.Column="1" Text="›" FontSize="28" TextColor="{StaticResource PrimaryStrong}" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="›" FontSize="28" TextColor="{DynamicResource AreaStrong}" VerticalOptions="Center" />
                 </Grid>
             </Border>
         </VerticalStackLayout>

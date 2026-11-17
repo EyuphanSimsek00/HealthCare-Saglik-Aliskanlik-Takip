@@ -32,7 +32,6 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 
 	// Ayarlar ana ekranda en son bakılan alanla açılır; burada alan değiştirmek ana ekranın alanını değiştirmez.
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(IsDaily), nameof(IsHealth))]
 	public partial Area SelectedArea { get; set; } = settings.LastArea;
 
 	// Sayfa bir kez oluşup açık kalıyor. Ana ekranda alan değiştiyse Ayarlar ona uyar; değişmediyse (ör. Düzenle'den dönüş)
@@ -49,10 +48,6 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 		}
 		return LoadAsync();
 	}
-
-	public bool IsDaily => SelectedArea == Area.Daily;
-
-	public bool IsHealth => SelectedArea == Area.Health;
 
 	[RelayCommand]
 	private async Task SelectAreaAsync(Area area)
@@ -155,7 +150,7 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 	}
 
 	private Task EditAsync(SettingsItemViewModel row) =>
-		Shell.Current.GoToAsync($"{nameof(EditItemPage)}?id={row.Item.Id}");
+		Shell.Current.GoToAsync($"{nameof(EditItemPage)}?id={row.Item.Id}&area={row.Item.Area}");
 
 	[RelayCommand]
 	private Task ReactivateAsync(SettingsItemViewModel row) =>

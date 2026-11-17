@@ -95,8 +95,9 @@ public class WheelPicker : ContentView
 			VerticalOptions = LayoutOptions.Center,
 			StrokeThickness = 0,
 			StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
-			BackgroundColor = (Color)Application.Current!.Resources["PrimarySoft"],
 		};
+		// Zemin bulunduğu sayfanın alanından gelir (AreaTheme): Sağlık'ta mercan.
+		band.SetDynamicResource(BackgroundColorProperty, "AreaSoft");
 
 		Content = new Grid
 		{

@@ -7,47 +7,19 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                     xmlns:pages="clr-namespace:HealthCare.Pages"
                     xmlns:vm="clr-namespace:HealthCare.ViewModels"
-                    xmlns:models="clr-namespace:HealthCare.Core.Models;assembly=HealthCare.Core"
+                    xmlns:views="clr-namespace:HealthCare.Views"
+                    xmlns:services="clr-namespace:HealthCare.Services"
                     x:Class="HealthCare.Pages.SettingsPage"
                     x:DataType="vm:SettingsViewModel"
+                    services:AreaTheme.Area="{Binding SelectedArea}"
+                    BackgroundColor="{DynamicResource AreaBackground}"
+                    Shell.BackgroundColor="{DynamicResource AreaBackground}"
                     Title="Ayarlar">
 
     <Grid RowDefinitions="Auto,*">
         <!-- Üstte sabit: alan seçici ve kısa açıklama -->
         <VerticalStackLayout Spacing="12" Padding="20,12,20,12">
-            <!-- Alan seçici: ana ekrandakiyle aynı görünüm; iki yarısı eşit. -->
-            <Border StrokeThickness="0" StrokeShape="RoundRectangle 18" BackgroundColor="{StaticResource PrimarySoft}" Padding="4">
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
-                    <Border StrokeThickness="0" StrokeShape="RoundRectangle 14" HeightRequest="40"
-                            BackgroundColor="Transparent" Opacity="0.6" SemanticProperties.Description="Günlük kalemlerini göster">
-                        <Border.Triggers>
-                            <DataTrigger TargetType="Border" Binding="{Binding IsDaily}" Value="True">
-                                <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-                                <Setter Property="Opacity" Value="1" />
-                            </DataTrigger>
-                        </Border.Triggers>
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding SelectAreaCommand}" CommandParameter="{x:Static models:Area.Daily}" />
-                        </Border.GestureRecognizers>
-                        <Label Text="Günlük" FontFamily="MontserratSemibold" TextColor="{StaticResource OnPrimary}"
-                               HorizontalOptions="Center" VerticalOptions="Center" />
-                    </Border>
-                    <Border Grid.Column="1" StrokeThickness="0" StrokeShape="RoundRectangle 14" HeightRequest="40"
-                            BackgroundColor="Transparent" Opacity="0.6" SemanticProperties.Description="Sağlık kalemlerini göster">
-                        <Border.Triggers>
-                            <DataTrigger TargetType="Border" Binding="{Binding IsHealth}" Value="True">
-                                <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-                                <Setter Property="Opacity" Value="1" />
-                            </DataTrigger>
-                        </Border.Triggers>
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding SelectAreaCommand}" CommandParameter="{x:Static models:Area.Health}" />
-                        </Border.GestureRecognizers>
-                        <Label Text="Sağlık" FontFamily="MontserratSemibold" TextColor="{StaticResource OnPrimary}"
-                               HorizontalOptions="Center" VerticalOptions="Center" />
-                    </Border>
-                </Grid>
-            </Border>
+            <views:AreaSelector SelectedArea="{Binding SelectedArea}" Command="{Binding SelectAreaCommand}" />
 
             <Label Text="Bu alanda henüz kalem yok." Style="{StaticResource CardDetail}" IsVisible="{Binding IsEmpty}" />
             <VerticalStackLayout Spacing="2" IsVisible="{Binding HasActive}">
@@ -75,7 +47,7 @@
                                        IsVisible="{Binding ShowNoteHint}" />
                             </VerticalStackLayout>
                             <Button Grid.Column="2" Text="⋮" FontSize="24" Padding="12,0" WidthRequest="48" HeightRequest="48"
-                                    BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" VerticalOptions="Center"
+                                    BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" VerticalOptions="Center"
                                     SemanticProperties.Description="Kalem seçenekleri"
                                     Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=ShowActionsCommand, x:DataType=vm:SettingsViewModel}"
                                     CommandParameter="{Binding .}" />
@@ -98,7 +70,7 @@
                                                 <Label Text="{Binding Details}" Style="{StaticResource CardDetail}" />
                                             </VerticalStackLayout>
                                             <Button Grid.Column="1" Text="Yeniden aktif et" VerticalOptions="Center"
-                                                    BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}"
+                                                    BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}"
                                                     Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=ReactivateCommand, x:DataType=vm:SettingsViewModel}"
                                                     CommandParameter="{Binding .}" />
                                         </Grid>

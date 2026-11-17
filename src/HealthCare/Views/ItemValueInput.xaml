@@ -11,19 +11,19 @@
         <!-- Basılabilen değer çipi (emoji, puan, var/yok, liste seçeneği, periyot). Seçili rengi her değerde aynıdır. -->
         <DataTemplate x:Key="ValueChip" x:DataType="vm:ValueOption">
             <Border StrokeShape="RoundRectangle 14" StrokeThickness="1"
-                    Stroke="{StaticResource CardEdgeDark}" BackgroundColor="{StaticResource PageBackground}"
+                    Stroke="{DynamicResource AreaEdge}" BackgroundColor="{DynamicResource AreaBackground}"
                     MinimumWidthRequest="48" HeightRequest="48" Padding="12,0" Margin="0,0,8,8">
                 <Border.Triggers>
                     <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-                        <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                        <Setter Property="BackgroundColor" Value="{DynamicResource AreaAccent}" />
+                        <Setter Property="Stroke" Value="{DynamicResource AreaAccent}" />
                     </DataTrigger>
                 </Border.Triggers>
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding TapCommand}" />
                 </Border.GestureRecognizers>
                 <Label Text="{Binding Label}" FontSize="{Binding FontSize}" FontFamily="MontserratSemibold"
-                       TextColor="{StaticResource OnPrimary}"
+                       TextColor="{DynamicResource AreaOnAccent}"
                        HorizontalOptions="Center" VerticalOptions="Center" />
             </Border>
         </DataTemplate>
@@ -39,7 +39,7 @@
              "Değiştir" girişi açar. Böylece kayıt yanlışlıkla güncellenmez ve bütün günde bir kalemler Uyku gibi davranır. -->
         <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowChangeButton}">
             <Button Grid.Column="1" Text="Değiştir" Command="{Binding StartChangeCommand}"
-                    BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" />
+                    BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
         </Grid>
 
         <VerticalStackLayout Spacing="2" IsVisible="{Binding ShowInput}">
@@ -75,7 +75,7 @@
                 Margin="0,6,0,0" IsVisible="{Binding ShowText}" />
 
         <Button Text="Vazgeç" Command="{Binding CancelChangeCommand}" IsVisible="{Binding CanCancelChange}"
-                HorizontalOptions="Start" BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" />
+                HorizontalOptions="Start" BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
         </VerticalStackLayout>
 
         <!-- Süre: değer yokken tekerlek açık; seçilip onaylanınca kapanır ve yazı olarak görünür (dakika 5'er). -->
@@ -88,7 +88,7 @@
                     </Label.GestureRecognizers>
                 </Label>
                 <Button Grid.Column="1" Text="Değiştir" Command="{Binding EditDurationCommand}"
-                        BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" />
+                        BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
             </Grid>
 
             <VerticalStackLayout IsVisible="{Binding ShowDurationPicker}" Spacing="4">
@@ -97,7 +97,7 @@
                 <HorizontalStackLayout Spacing="12">
                     <Button Text="Onayla" Command="{Binding ConfirmDurationCommand}" IsVisible="{Binding CanConfirmDuration}" Padding="24,0" />
                     <Button Text="Vazgeç" Command="{Binding CancelDurationCommand}" IsVisible="{Binding CanCancelDuration}"
-                            BackgroundColor="Transparent" TextColor="{StaticResource PrimaryStrong}" />
+                            BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
                 </HorizontalStackLayout>
             </VerticalStackLayout>
         </VerticalStackLayout>

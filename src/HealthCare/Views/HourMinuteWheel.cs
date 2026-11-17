@@ -83,10 +83,11 @@ public class HourMinuteWheel : ContentView
 		{
 			Text = "Klavyeyle gir",
 			BackgroundColor = Colors.Transparent,
-			TextColor = (Color)Application.Current!.Resources["PrimaryStrong"],
 			Padding = new Thickness(0),
 			HorizontalOptions = LayoutOptions.Start,
 		};
+		// Renk bulunduğu sayfanın alanından gelir (AreaTheme): Sağlık'ta mercan.
+		_toggle.SetDynamicResource(Button.TextColorProperty, "AreaStrong");
 		_toggle.Clicked += (_, _) => ToggleKeyboard();
 
 		Content = new VerticalStackLayout
