@@ -49,12 +49,10 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 		return LoadAsync();
 	}
 
-	/// <summary>Boş alan kartındaki büyük simge: Sağlık'ta stetoskop, Günlük'te filiz.</summary>
-	public string EmptyIcon => SelectedArea == Area.Health ? "🩺" : "🌱";
-
-	partial void OnSelectedAreaChanged(Area value) => OnPropertyChanged(nameof(EmptyIcon));
-
-	/// <summary>Boş alan kartındaki "+ Kalem ekle": Kalem ekle seçili alanla açılır.</summary>
+	/// <summary>
+	/// Boş alan kartındaki "+ Kalem ekle": Kalem ekle seçili alanla açılır. Kart pratikte yalnızca Sağlık'ta görünür:
+	/// Günlük'te pasife çekilemeyen Not kalemi hep vardır.
+	/// </summary>
 	[RelayCommand]
 	private Task AddItemAsync() => Shell.Current.GoToAsync($"{nameof(AddItemPage)}?area={SelectedArea}");
 
@@ -189,8 +187,8 @@ public class SettingsItemViewModel(TrackItem item)
 	/// <summary>Kalemin simgesi: kayıtlı simge, yoksa adın baş harfi.</summary>
 	public string Icon => ItemIcons.Display(Item);
 
-	/// <summary>Ana ekran kartıyla aynı başlık: ilaçta adın altında doz.</summary>
-	public string Subtitle => Item.MeasureType == MeasureType.Medicine ? Item.Dose ?? "" : "";
+	/// <summary>Ayarlar satırının alt yazısı: ölçüm tipi, sıklık ve ilaçta doz (bkz. DisplayNames.SettingsSubtitle).</summary>
+	public string Subtitle => DisplayNames.SettingsSubtitle(Item);
 
 	private bool IsNote => Item.IsBuiltIn && Item.Name == BuiltInNames.Note;
 

@@ -20,8 +20,9 @@
                    IsVisible="{Binding HasSubtitle, Source={x:Reference Root}, x:DataType=views:ItemTitle}" />
         </VerticalStackLayout>
 
+        <!-- Boşken gizli: görünmeyen sütun ara boşluğu da almaz, ad daha geniş yer bulur. -->
         <Label Grid.Column="2" Text="{Binding Hint, Source={x:Reference Root}, x:DataType=views:ItemTitle}" Style="{StaticResource CardDetail}"
-               VerticalOptions="Center" />
+               VerticalOptions="Center" IsVisible="{Binding HasHint, Source={x:Reference Root}, x:DataType=views:ItemTitle}" />
     </Grid>
 
 </ContentView>

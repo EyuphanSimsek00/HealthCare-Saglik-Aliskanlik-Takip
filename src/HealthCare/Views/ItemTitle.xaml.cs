@@ -11,7 +11,9 @@ public partial class ItemTitle : ContentView
 		nameof(Subtitle), typeof(string), typeof(ItemTitle), "",
 		propertyChanged: (bindable, _, _) => ((ItemTitle)bindable).OnPropertyChanged(nameof(HasSubtitle)));
 
-	public static readonly BindableProperty HintProperty = BindableProperty.Create(nameof(Hint), typeof(string), typeof(ItemTitle), "");
+	public static readonly BindableProperty HintProperty = BindableProperty.Create(
+		nameof(Hint), typeof(string), typeof(ItemTitle), "",
+		propertyChanged: (bindable, _, _) => ((ItemTitle)bindable).OnPropertyChanged(nameof(HasHint)));
 
 	public ItemTitle()
 	{
@@ -45,4 +47,6 @@ public partial class ItemTitle : ContentView
 		get => (string)GetValue(HintProperty);
 		set => SetValue(HintProperty, value);
 	}
+
+	public bool HasHint => !string.IsNullOrWhiteSpace(Hint);
 }

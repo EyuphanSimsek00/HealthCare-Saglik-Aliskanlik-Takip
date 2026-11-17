@@ -75,7 +75,7 @@ public partial class ItemCardViewModel : ObservableObject
 	public string Hint => DisplayNames.Hint(Item.Frequency);
 
 	/// <summary>İlacın adı kartın başlığı; doz adın altında görünsün ki hangi ilaç olduğu tek bakışta anlaşılsın.</summary>
-	public string Subtitle => Item.MeasureType == MeasureType.Medicine ? Item.Dose ?? "" : "";
+	public string Subtitle => DisplayNames.CardSubtitle(Item);
 
 	/// <summary>Bugünkü kayıtların değeri ve saati; yalnızca ana ekranda ve kayıt varsa görünür.</summary>
 	public string TodayLine => _editing ? "" : EntryText.TodayLine(Item, _todayEntries, _listOptions);

@@ -39,6 +39,21 @@ public static class DisplayNames
     /// </summary>
     public static string Hint(Frequency frequency) => frequency == Frequency.OncePerDay ? "Günde bir" : "";
 
+    /// <summary>Kart başlığının altındaki satır: yalnızca ilaçta doz (ilacın adı başlık, doz hangi ilaç olduğunu netleştirir).</summary>
+    public static string CardSubtitle(TrackItem item) =>
+        item.MeasureType == MeasureType.Medicine ? item.Dose ?? "" : "";
+
+    /// <summary>
+    /// Ayarlar satırının alt yazısı: ölçüm tipi ve sıklık, ilaçta doz da. Ana ekran kartında bu iç terimler yok; Ayarlar
+    /// kalemleri yönetme ekranı olduğu için (özellikle pasif kalemi yeniden aktif ederken) neyin ne olduğu burada görünür.
+    /// </summary>
+    public static string SettingsSubtitle(TrackItem item)
+    {
+        var text = $"{Of(item.MeasureType)} · {Of(item.Frequency)}";
+        var dose = CardSubtitle(item);
+        return dose.Length > 0 ? $"{text} · {dose}" : text;
+    }
+
     public static string Of(DayPeriod period) => period switch
     {
         DayPeriod.Morning => "Sabah",

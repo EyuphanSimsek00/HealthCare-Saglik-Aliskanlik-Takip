@@ -35,15 +35,12 @@ public class IconPicker : ContentView
 			};
 			var tap = new TapGestureRecognizer();
 			// Seçili olana yeniden dokunmak seçimi kaldırır: yanlışlıkla seçilen simgeden baş harfe dönebilmek için.
-			tap.Tapped += async (_, _) =>
+			tap.Tapped += (_, _) =>
 			{
 				SelectedIcon = SelectedIcon == icon ? null : icon;
 				// Seçilen çip değer çipleri gibi kısaca büyüyüp döner (modern ek 3).
 				if (SelectedIcon == icon)
-				{
-					await chip.ScaleToAsync(1.08, 90, Easing.CubicOut);
-					await chip.ScaleToAsync(1, 110, Easing.CubicIn);
-				}
+					_ = Pop.RunAsync(chip);
 			};
 			SemanticProperties.SetHint(chip, "Seçmek ya da seçimi kaldırmak için dokun");
 			chip.GestureRecognizers.Add(tap);

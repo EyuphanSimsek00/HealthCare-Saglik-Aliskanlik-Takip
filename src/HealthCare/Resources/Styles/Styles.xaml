@@ -455,7 +455,8 @@
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="Stroke" Value="{DynamicResource AreaEdge}" />
         <Setter Property="BackgroundColor" Value="{DynamicResource AreaBackground}" />
-        <Setter Property="MinimumWidthRequest" Value="48" />
+        <!-- En küçük genişlik verilmez: eşit bölünen satırda (UniformRow) dar telefonda çipler 48'e sığmayıp üst üste biniyordu.
+             Yazılı çipler zaten daha geniş, simge seçici kendi genişliğini veriyor. -->
         <Setter Property="HeightRequest" Value="48" />
         <Setter Property="Padding" Value="12,0" />
         <Setter Property="Margin" Value="0,0,8,8" />

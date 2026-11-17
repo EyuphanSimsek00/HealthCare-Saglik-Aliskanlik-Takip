@@ -246,9 +246,10 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	/// </summary>
 	private async Task AfterSaveAsync(string notice)
 	{
-		SavedNotice?.Invoke(notice);
 		RefreshHasChanges();
 		await RefreshFlowSummaryAsync(await entries.GetEntriesForDateAsync(DateTime.Now.Date));
+		// Bildirim ekran güncellendikten sonra: arada bir hata olursa "kaydedildi" denip ekran yarım kalmasın.
+		SavedNotice?.Invoke(notice);
 		if (settings.ScrollToTopAfterSave)
 			ScrollToTopRequested?.Invoke();
 	}
@@ -301,10 +302,10 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		}
 
 		NoteText = "";
-		SavedNotice?.Invoke("Not kaydedildi");
 		// Kartlardaki kaydedilmemiş değerler silinmesin diye yalnızca not özeti ve akış özeti yenilenir.
 		var todayList = await entries.GetEntriesForDateAsync(DateTime.Now.Date);
 		NoteSummary = NoteSummaryText(todayList.Where(e => e.TrackItemId == _noteItem.Id).ToList());
 		await RefreshFlowSummaryAsync(todayList);
+		SavedNotice?.Invoke("Not kaydedildi");
 	}
 }

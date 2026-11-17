@@ -21,12 +21,13 @@
         <VerticalStackLayout Spacing="12" Padding="20,12,20,12">
             <views:AreaSelector SelectedArea="{Binding SelectedArea}" Command="{Binding SelectAreaCommand}" />
 
-            <!-- Boş durum (modern ek 6): ana ekrandakiyle aynı kart; buradan da kalem eklenebilir. -->
+            <!-- Boş durum (modern ek 6): ana ekrandakiyle aynı kart; buradan da kalem eklenebilir. Pratikte yalnızca Sağlık
+                 boş olabilir (Günlük'te Not kalemi hep var), o yüzden simge stetoskop. -->
             <Border Style="{StaticResource Card}" IsVisible="{Binding IsEmpty}" Padding="20,24">
                 <VerticalStackLayout Spacing="8">
                     <Border WidthRequest="64" HeightRequest="64" StrokeThickness="0" StrokeShape="RoundRectangle 20"
                             BackgroundColor="{DynamicResource AreaSoft}" HorizontalOptions="Center">
-                        <Label Text="{Binding EmptyIcon}" FontSize="32" HorizontalOptions="Center" VerticalOptions="Center" />
+                        <Label Text="🩺" FontSize="32" HorizontalOptions="Center" VerticalOptions="Center" />
                     </Border>
                     <Label Text="Bu alanda henüz kalem yok" Style="{StaticResource CardTitle}" HorizontalTextAlignment="Center" />
                     <Button Text="+ Kalem ekle" Command="{Binding AddItemCommand}" HorizontalOptions="Center" Padding="24,0" Margin="0,8,0,0" />
