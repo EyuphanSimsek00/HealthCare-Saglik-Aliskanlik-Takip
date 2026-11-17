@@ -1,0 +1,69 @@
+using HealthCare.Core.Models;
+using Microsoft.Maui.Controls.Shapes;
+
+namespace HealthCare.Views;
+
+/// <summary>
+/// Kalem simgesi seçici: Kalem ekle ve Kalemi düzenle birlikte kullanır. <see cref="SelectedIcon"/> iki yönlü bağlanır.
+/// Seçili simge alanın rengini alır (AreaTheme); listede olmayan bir simge seçiliyse hiçbiri işaretli görünmez.
+/// </summary>
+public class IconPicker : ContentView
+{
+	public static readonly BindableProperty SelectedIconProperty = BindableProperty.Create(
+		nameof(SelectedIcon), typeof(string), typeof(IconPicker), null, BindingMode.TwoWay,
+		propertyChanged: (bindable, _, _) => ((IconPicker)bindable).Refresh());
+
+	private readonly List<(string Icon, Border Chip)> _chips = [];
+
+	public IconPicker()
+	{
+		var wrap = new WrapLayout();
+		foreach (var icon in ItemIcons.Choices)
+		{
+			var chip = new Border
+			{
+				StrokeShape = new RoundRectangle { CornerRadius = 14 },
+				StrokeThickness = 1,
+				WidthRequest = 48,
+				HeightRequest = 48,
+				Margin = new Thickness(0, 0, 8, 8),
+				Content = new Label
+				{
+					Text = icon,
+					FontSize = 22,
+					HorizontalOptions = LayoutOptions.Center,
+					VerticalOptions = LayoutOptions.Center,
+				},
+			};
+			var tap = new TapGestureRecognizer();
+			// Seçili olana yeniden dokunmak seçimi kaldırır: yanlışlıkla seçilen simgeden baş harfe dönebilmek için.
+			tap.Tapped += (_, _) => SelectedIcon = SelectedIcon == icon ? null : icon;
+			SemanticProperties.SetHint(chip, "Seçmek ya da seçimi kaldırmak için dokun");
+			chip.GestureRecognizers.Add(tap);
+
+			_chips.Add((icon, chip));
+			wrap.Children.Add(chip);
+		}
+		Content = wrap;
+		Refresh();
+	}
+
+	public string? SelectedIcon
+	{
+		get => (string?)GetValue(SelectedIconProperty);
+		set => SetValue(SelectedIconProperty, value);
+	}
+
+	// Renkler hep kaynak anahtarıyla verilir (düz renk atanmaz); böylece sayfa Sağlık'a geçince seçili olan da mercana döner.
+	private void Refresh()
+	{
+		foreach (var (icon, chip) in _chips)
+		{
+			var selected = icon == SelectedIcon;
+			// Ekran okuyucu seçili olanı renkten anlayamaz; açıklamada söylenir.
+			SemanticProperties.SetDescription(chip, selected ? $"Simge {icon}, seçili" : $"Simge {icon}");
+			chip.SetDynamicResource(BackgroundColorProperty, selected ? "AreaAccent" : "AreaBackground");
+			chip.SetDynamicResource(Border.StrokeProperty, selected ? "AreaAccent" : "AreaEdge");
+		}
+	}
+}

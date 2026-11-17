@@ -26,6 +26,11 @@ public class TrackItem
     /// <summary>Yalnızca liste kalemlerinde: birden fazla seçenek seçilebilir mi.</summary>
     public bool MultiSelect { get; set; }
 
+    /// <summary>
+    /// Kalemin simgesi (emoji). Eski veri tabanlarında boş olabilir; ekranda <see cref="ItemIcons.Display"/> kullanılır.
+    /// </summary>
+    public string? Icon { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     /// <summary>Uygulamayla hazır gelen kalem (ruh hali, enerji, uyku, not).</summary>

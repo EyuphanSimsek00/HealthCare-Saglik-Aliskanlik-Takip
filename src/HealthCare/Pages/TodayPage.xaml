@@ -47,7 +47,11 @@
                     <DataTemplate x:DataType="vm:ItemCardViewModel">
                         <Border Style="{StaticResource Card}">
                             <VerticalStackLayout Spacing="2">
-                                <Label Text="{Binding Name}" Style="{StaticResource CardTitle}" />
+                                <!-- Simge adın yanında; adım D (kart yenileme) bunu ayrı bir simge kutusuna taşıyacak. -->
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                    <Label Text="{Binding Icon}" Style="{StaticResource CardTitle}" />
+                                    <Label Grid.Column="1" Text="{Binding Name}" Style="{StaticResource CardTitle}" />
+                                </Grid>
                                 <Label Text="{Binding Details}" Style="{StaticResource CardDetail}" />
                                 <!-- Girilen değerler kartta görünsün diye; yorum ya da renk yok, değer olduğu gibi yazılır. -->
                                 <Label Text="{Binding TodayLine}" IsVisible="{Binding HasTodayLine}" FontSize="15" Margin="0,4,0,0" />

@@ -309,21 +309,48 @@ public class TrackItemServiceTests : DatabaseTestBase
     {
         var item = await _items.AddItemAsync(NewItem("Adım", type: MeasureType.Number));
 
-        await _items.UpdateItemAsync(item.Id, " Yürüyüş ", "adım", "500 mg");
+        await _items.UpdateItemAsync(item.Id, " Yürüyüş ", "adım", "500 mg", null);
 
         var updated = await _items.GetItemAsync(item.Id);
         Assert.Equal(("Yürüyüş", "adım", (string?)null, MeasureType.Number), (updated.Name, updated.Unit, updated.Dose, updated.MeasureType));
     }
 
     [Fact]
+    public async Task UpdateItem_ChangesIcon_EmptyClearsIt()
+    {
+        var item = NewItem("Yürüyüş", type: MeasureType.Duration);
+        item.Icon = "🚶";
+        item = await _items.AddItemAsync(item);
+
+        await _items.UpdateItemAsync(item.Id, item.Name, null, null, "🏃");
+        Assert.Equal("🏃", (await _items.GetItemAsync(item.Id)).Icon);
+
+        // Seçicide seçim kaldırılınca kalem simgesiz kalır; ekranda baş harfi görünür.
+        await _items.UpdateItemAsync(item.Id, item.Name, null, null, " ");
+        Assert.Null((await _items.GetItemAsync(item.Id)).Icon);
+    }
+
+    [Fact]
+    public async Task AddItem_SavesIcon_BlankBecomesNull()
+    {
+        var withIcon = NewItem("Kahve", type: MeasureType.Number);
+        withIcon.Icon = " ☕ ";
+        var blank = NewItem("Meditasyon", type: MeasureType.Duration);
+        blank.Icon = "  ";
+
+        Assert.Equal("☕", (await _items.GetItemAsync((await _items.AddItemAsync(withIcon)).Id)).Icon);
+        Assert.Null((await _items.GetItemAsync((await _items.AddItemAsync(blank)).Id)).Icon);
+    }
+
+    [Fact]
     public async Task UpdateItem_BuiltInRenameAllowed_NoteRenameThrows()
     {
         var daily = await _items.GetActiveItemsAsync(Area.Daily);
-        await _items.UpdateItemAsync(daily.Single(i => i.Name == "Ruh hali").Id, "Duygu durumu", null, null);
+        await _items.UpdateItemAsync(daily.Single(i => i.Name == "Ruh hali").Id, "Duygu durumu", null, null, null);
 
         var note = daily.Single(i => i.Name == "Not");
-        await Assert.ThrowsAsync<RuleViolationException>(() => _items.UpdateItemAsync(note.Id, "Günlük notu", null, null));
-        await _items.UpdateItemAsync(note.Id, "Not", null, null); // ad aynı kalırsa sorun yok
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.UpdateItemAsync(note.Id, "Günlük notu", null, null, null));
+        await _items.UpdateItemAsync(note.Id, "Not", null, null, null); // ad aynı kalırsa sorun yok
     }
 
     [Theory]
@@ -332,7 +359,7 @@ public class TrackItemServiceTests : DatabaseTestBase
     public async Task UpdateItem_SameNameOrEmpty_Throws(string name)
     {
         var mood = (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == "Ruh hali");
-        await Assert.ThrowsAsync<RuleViolationException>(() => _items.UpdateItemAsync(mood.Id, name, null, null));
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.UpdateItemAsync(mood.Id, name, null, null, null));
     }
 
     [Fact]

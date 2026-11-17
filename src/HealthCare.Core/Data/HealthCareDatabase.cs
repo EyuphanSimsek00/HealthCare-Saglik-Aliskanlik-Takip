@@ -34,13 +34,35 @@ public class HealthCareDatabase
     }
 
     /// <summary>
-    /// Eski veri tabanlarını günceller. 2026-10-26: hazır Uyku kalemi Sayı (saat) iken Süre tipine geçti;
-    /// kayıtlar zaten saat cinsinden olduğu için değişmez.
+    /// Eski veri tabanlarını günceller.
+    /// 2026-10-26: hazır Uyku kalemi Sayı (saat) iken Süre tipine geçti; kayıtlar zaten saat cinsinden olduğu için değişmez.
+    /// 2026-11-17: kalem simgesi geldi. O güne kadarki simgesiz kalemlere bir kez hazır addan (ya da ilaçsa 💊) simge
+    /// yazılır; böylece kullanıcı adı sonradan değiştirse de simge kalır. Eşleşmeyen kalem boş kalır, ekranda baş harfi
+    /// görünür. "Bir kez"i veri tabanının sürüm numarası (PRAGMA user_version) tutar; yoksa sonradan eklenen simgesiz bir
+    /// kalem, adı bir gün hazır bir adla eşleşince sessizce simge alırdı.
     /// </summary>
-    private Task UpgradeAsync() =>
-        Connection.ExecuteAsync(
+    private async Task UpgradeAsync()
+    {
+        await Connection.ExecuteAsync(
             "UPDATE TrackItem SET MeasureType = ?, Unit = NULL WHERE IsBuiltIn = 1 AND Name = ? AND MeasureType = ?",
             (int)MeasureType.Duration, "Uyku", (int)MeasureType.Number);
+
+        if (await Connection.ExecuteScalarAsync<int>("PRAGMA user_version") >= IconsVersion)
+            return;
+        var withoutIcon = await Connection.Table<TrackItem>().Where(i => i.Icon == null).ToListAsync();
+        await Connection.RunInTransactionAsync(conn =>
+        {
+            foreach (var item in withoutIcon)
+            {
+                if (ItemIcons.Suggest(item.Name, item.MeasureType) is { } icon)
+                    conn.Execute("UPDATE TrackItem SET Icon = ? WHERE Id = ?", icon, item.Id);
+            }
+            conn.Execute($"PRAGMA user_version = {IconsVersion}");
+        });
+    }
+
+    /// <summary>Veri tabanı sürümü 1: kalem simgeleri atandı.</summary>
+    private const int IconsVersion = 1;
 
     private async Task SeedAsync()
     {
@@ -62,6 +84,7 @@ public class HealthCareDatabase
             MeasureType = type,
             Frequency = frequency,
             Unit = unit,
+            Icon = ItemIcons.ForName(name),
             IsBuiltIn = true,
             SortOrder = order,
             CreatedAt = now,

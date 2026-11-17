@@ -4,6 +4,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:HealthCare.ViewModels"
              xmlns:services="clr-namespace:HealthCare.Services"
+             xmlns:views="clr-namespace:HealthCare.Views"
              x:Class="HealthCare.Pages.EditItemPage"
              x:DataType="vm:EditItemViewModel"
              services:AreaTheme.Area="{Binding ItemArea}"
@@ -19,6 +20,9 @@
                     <Entry Text="{Binding Name}" MaxLength="40" IsEnabled="{Binding CanRename}" />
                     <Label Text="Not kaleminin adı sabittir; not alanı bu kaleme bağlıdır." Style="{StaticResource CardDetail}"
                            IsVisible="{Binding ShowNameFixedHint}" />
+
+                    <Label Text="Simge" FontAttributes="Bold" Margin="0,12,0,0" />
+                    <views:IconPicker SelectedIcon="{Binding Icon}" Margin="0,4,0,0" />
 
                     <Label Text="Alan, ölçüm tipi ve sıklık" FontAttributes="Bold" Margin="0,12,0,0" />
                     <Label Text="{Binding FixedInfo}" FontSize="16" />
