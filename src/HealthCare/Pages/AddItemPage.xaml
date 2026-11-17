@@ -59,6 +59,9 @@
             <Label Text="Ad" FontAttributes="Bold" />
             <Entry Text="{Binding Name}" Placeholder="{Binding NamePlaceholder}" MaxLength="40" />
 
+            <Label Text="Simge" FontAttributes="Bold" Margin="0,12,0,0" />
+            <views:IconPicker SelectedIcon="{Binding Icon}" Margin="0,4,0,0" />
+
             <Label Text="Ölçüm tipi" FontAttributes="Bold" Margin="0,12,0,0" />
             <Picker ItemsSource="{Binding MeasureTypes}" SelectedItem="{Binding SelectedMeasureType}" Title="Ölçüm tipi seçin"
                     IsVisible="{Binding ShowTypePicker}" />

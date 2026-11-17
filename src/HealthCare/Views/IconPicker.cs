@@ -1,0 +1,66 @@
+using HealthCare.Core.Models;
+using Microsoft.Maui.Controls.Shapes;
+
+namespace HealthCare.Views;
+
+/// <summary>
+/// Kalem simgesi seçici: Kalem ekle ve Kalemi düzenle birlikte kullanır. <see cref="SelectedIcon"/> iki yönlü bağlanır.
+/// Seçili simge alanın rengini alır (AreaTheme); listede olmayan bir simge seçiliyse hiçbiri işaretli görünmez.
+/// </summary>
+public class IconPicker : ContentView
+{
+	public static readonly BindableProperty SelectedIconProperty = BindableProperty.Create(
+		nameof(SelectedIcon), typeof(string), typeof(IconPicker), null, BindingMode.TwoWay,
+		propertyChanged: (bindable, _, _) => ((IconPicker)bindable).Refresh());
+
+	private readonly List<(string Icon, Border Chip)> _chips = [];
+
+	public IconPicker()
+	{
+		var wrap = new WrapLayout();
+		foreach (var icon in ItemIcons.Choices)
+		{
+			var chip = new Border
+			{
+				StrokeShape = new RoundRectangle { CornerRadius = 14 },
+				StrokeThickness = 1,
+				WidthRequest = 48,
+				HeightRequest = 48,
+				Margin = new Thickness(0, 0, 8, 8),
+				Content = new Label
+				{
+					Text = icon,
+					FontSize = 22,
+					HorizontalOptions = LayoutOptions.Center,
+					VerticalOptions = LayoutOptions.Center,
+				},
+			};
+			SemanticProperties.SetDescription(chip, $"Simge {icon}");
+			var tap = new TapGestureRecognizer();
+			tap.Tapped += (_, _) => SelectedIcon = icon;
+			chip.GestureRecognizers.Add(tap);
+
+			_chips.Add((icon, chip));
+			wrap.Children.Add(chip);
+		}
+		Content = wrap;
+		Refresh();
+	}
+
+	public string? SelectedIcon
+	{
+		get => (string?)GetValue(SelectedIconProperty);
+		set => SetValue(SelectedIconProperty, value);
+	}
+
+	// Renkler hep kaynak anahtarıyla verilir (düz renk atanmaz); böylece sayfa Sağlık'a geçince seçili olan da mercana döner.
+	private void Refresh()
+	{
+		foreach (var (icon, chip) in _chips)
+		{
+			var selected = icon == SelectedIcon;
+			chip.SetDynamicResource(BackgroundColorProperty, selected ? "AreaAccent" : "AreaBackground");
+			chip.SetDynamicResource(Border.StrokeProperty, selected ? "AreaAccent" : "AreaEdge");
+		}
+	}
+}

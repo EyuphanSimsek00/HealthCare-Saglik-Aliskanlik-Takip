@@ -40,6 +40,10 @@ public partial class AddItemViewModel : ObservableObject
 	[NotifyPropertyChangedFor(nameof(ShowUnit), nameof(ShowDose), nameof(ShowBloodPressureUnit), nameof(ShowEmojiPreview), nameof(ShowListOptions))]
 	public partial Choice<MeasureType>? SelectedMeasureType { get; set; }
 
+	/// <summary>Seçilen simge. Hazır kalemde onun simgesiyle dolar; kendi kaleminde boşsa ekranda adın baş harfi görünür.</summary>
+	[ObservableProperty]
+	public partial string? Icon { get; set; }
+
 	[ObservableProperty]
 	public partial string Unit { get; set; } = "";
 
@@ -204,6 +208,7 @@ public partial class AddItemViewModel : ObservableObject
 		_template = choice.Template;
 		HasReadyChoice = true;
 		Dose = "";
+		Icon = _template is { } chosen ? ItemIcons.Suggest(chosen.Name, chosen.MeasureType) : null;
 		if (_template is { } t)
 		{
 			Name = t.NameFromUser ? "" : t.Name;
@@ -261,6 +266,7 @@ public partial class AddItemViewModel : ObservableObject
 			Unit = ShowUnit && !string.IsNullOrWhiteSpace(Unit) ? Unit.Trim() : null,
 			Dose = ShowDose && !string.IsNullOrWhiteSpace(Dose) ? Dose.Trim() : null,
 			MultiSelect = ShowListOptions && MultiSelect,
+			Icon = Icon,
 		};
 
 		try

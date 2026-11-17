@@ -177,6 +177,9 @@ public class SettingsItemViewModel(TrackItem item)
 
 	public string Name => Item.Name;
 
+	/// <summary>Kalemin simgesi; kayıtlı değilse hazır addan ya da adın baş harfinden.</summary>
+	public string Icon => ItemIcons.Display(Item);
+
 	public string Details => $"{DisplayNames.Of(Item.MeasureType)} · {DisplayNames.Of(Item.Frequency)}";
 
 	private bool IsNote => Item.IsBuiltIn && Item.Name == BuiltInNames.Note;

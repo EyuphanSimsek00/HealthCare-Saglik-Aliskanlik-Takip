@@ -68,6 +68,9 @@ public partial class ItemCardViewModel : ObservableObject
 
 	public string Name => Item.Name;
 
+	/// <summary>Kalemin simgesi; kayıtlı değilse hazır addan ya da adın baş harfinden.</summary>
+	public string Icon => ItemIcons.Display(Item);
+
 	public string Details
 	{
 		get

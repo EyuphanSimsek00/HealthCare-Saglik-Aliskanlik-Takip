@@ -42,6 +42,10 @@ public partial class EditItemViewModel(HealthCareDatabase database, TrackItemSer
 	[ObservableProperty]
 	public partial bool ShowOptions { get; set; }
 
+	/// <summary>Seçili simge; Kaydet ile yazılır. Simgesiz eski kalemde varsa hazır addan önerilen simge seçili gelir.</summary>
+	[ObservableProperty]
+	public partial string? Icon { get; set; }
+
 	/// <summary>Sayfa kalemin alanının rengini alır (Sağlık kalemi mercan).</summary>
 	[ObservableProperty]
 	public partial Area ItemArea { get; set; }
@@ -58,6 +62,7 @@ public partial class EditItemViewModel(HealthCareDatabase database, TrackItemSer
 		Name = _item.Name;
 		Unit = _item.Unit ?? "";
 		Dose = _item.Dose ?? "";
+		Icon = _item.Icon ?? ItemIcons.Suggest(_item.Name, _item.MeasureType);
 		ItemArea = _item.Area;
 		FixedInfo = $"{DisplayNames.Of(_item.Area)} · {DisplayNames.Of(_item.MeasureType)} · {DisplayNames.Of(_item.Frequency)}";
 		CanRename = !(_item.IsBuiltIn && _item.Name == BuiltInNames.Note);
@@ -104,7 +109,7 @@ public partial class EditItemViewModel(HealthCareDatabase database, TrackItemSer
 	{
 		if (_item is null)
 			return;
-		if (await RunAsync(() => items.UpdateItemAsync(_item.Id, Name, Unit, Dose), "Kaydedilemedi"))
+		if (await RunAsync(() => items.UpdateItemAsync(_item.Id, Name, Unit, Dose, Icon), "Kaydedilemedi"))
 			await Shell.Current.GoToAsync("..");
 	}
 
