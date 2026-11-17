@@ -15,9 +15,8 @@ public static class NumberStep
 	/// <summary>
 	/// Değeri 1 artırır ya da azaltır; ondalıklı değerde kesir korunur (72,5 → 73,5), çünkü kullanıcı çoğunlukla aynı
 	/// ölçümü bir birim oynatmak istiyor. Sayı kalemi eksi değer almadığı için 0'ın altına inilmez.
-	/// Boş kutuda + 1, − 0 yazar; 1'de − kutuyu boşaltır. Böylece yanlışlıkla basılan + tek − ile tam geri alınır
-	/// (kutu boşalınca Kaydet de kaybolur; 0 yazsaydı değer girilmiş sayılırdı) ve 0 elle yazmadan girilebilir
-	/// (kullanıcı kararı, 2026-11-18). Okunamayan yazıya dokunulmaz; kullanıcının yazdığı bir şey sessizce silinmesin.
+	/// Boş kutuda + 1, − 0 yazar (0 elle yazmadan girilebilsin). Yanlışlıkla basılan düğmenin geri alınması
+	/// <see cref="NumberStepper"/>'da. Okunamayan yazıya dokunulmaz; kullanıcının yazdığı bir şey sessizce silinmesin.
 	/// Sonuç kutunun alabileceğinden uzunsa da dokunulmaz: kutu fazlasını kırpıp değeri on kat küçültürdü.
 	/// Ayırıcı olarak kullanıcı nokta yazdıysa nokta, yoksa virgül kullanılır.
 	/// </summary>
@@ -42,12 +41,39 @@ public static class NumberStep
 			return original;
 		}
 
-		if (delta < 0 && value == 1)
-			return "";
-
 		var formatted = Math.Max(0, value + delta).ToString(CultureInfo.InvariantCulture);
 		if (!trimmed.Contains('.'))
 			formatted = formatted.Replace('.', ',');
 		return formatted.Length > maxLength ? original : formatted;
+	}
+}
+
+/// <summary>
+/// Bir sayı kutusunun − / + düğmeleri. Boş kutuya basılan düğme ters düğmeyle tam geri alınır: + sonra − (ya da − sonra +)
+/// kutuyu yeniden boşaltır, Kaydet de kaybolur; 0 ya da 1 kalsaydı değer girilmiş sayılırdı (kullanıcı bildirdi,
+/// 2026-11-18). Geri alma yalnızca o durumda: kayıtlı ya da yazılmış bir değerden geri sayarken 2 → 1 → 0 olağan iner.
+/// Kutu arada elle değiştirilirse geri alma unutulur. Her sayı kutusunun kendi örneği olur.
+/// </summary>
+public sealed class NumberStepper
+{
+	// Boş kutuya basılan son düğmenin yazdığı değer ve yönü; ters düğme bu değerdeyken basılırsa kutu boşalır.
+	private string? _fromEmpty;
+	private int _fromEmptyDelta;
+
+	public string Step(string? text, int delta, int maxLength = int.MaxValue)
+	{
+		var current = text?.Trim() ?? "";
+		var undo = _fromEmpty is not null && current == _fromEmpty && Math.Sign(delta) == -Math.Sign(_fromEmptyDelta);
+		_fromEmpty = null;
+		if (undo)
+			return "";
+
+		var result = NumberStep.Apply(text, delta, maxLength);
+		if (current.Length == 0 && result.Length > 0)
+		{
+			_fromEmpty = result;
+			_fromEmptyDelta = delta;
+		}
+		return result;
 	}
 }
