@@ -21,11 +21,78 @@ public class NumberStepTests
         Assert.Equal(expected, NumberStep.Apply(text, -1));
 
     [Fact]
-    public void Apply_EmptyBox_PlusWritesOne_MinusDoesNothing()
+    public void Apply_EmptyBox_PlusWritesOne_MinusWritesZero()
     {
         Assert.Equal("1", NumberStep.Apply("", 1));
-        Assert.Equal("", NumberStep.Apply("", -1));
+        Assert.Equal("0", NumberStep.Apply("", -1));
         Assert.Equal("1", NumberStep.Apply(null, 1));
+    }
+
+    [Theory]
+    [InlineData("1", "0")]
+    [InlineData("1,5", "0,5")]
+    [InlineData("0,5", "0")]
+    public void Apply_CountsDownThroughOneToZero(string text, string expected) =>
+        Assert.Equal(expected, NumberStep.Apply(text, -1));
+
+    [Fact]
+    public void Stepper_PlusThenMinus_FromEmpty_GivesEmptyBoxBack()
+    {
+        // Yanlışlıkla basılan + tek − ile tam geri alınmalı; kutu boş kalınca Kaydet de kaybolur.
+        var stepper = new NumberStepper();
+        var afterPlus = stepper.Step("", 1);
+        Assert.Equal("1", afterPlus);
+        Assert.Equal("", stepper.Step(afterPlus, -1));
+    }
+
+    [Fact]
+    public void Stepper_MinusThenPlus_FromEmpty_GivesEmptyBoxBack()
+    {
+        var stepper = new NumberStepper();
+        var afterMinus = stepper.Step("", -1);
+        Assert.Equal("0", afterMinus);
+        Assert.Equal("", stepper.Step(afterMinus, 1));
+    }
+
+    [Fact]
+    public void Stepper_CountsDownFromLoadedValueToZero_WithoutEmptyStep()
+    {
+        // Kayıtlı ya da yazılmış değerden geri sayarken arada boş kutu olmamalı.
+        var stepper = new NumberStepper();
+        var text = "2";
+        text = stepper.Step(text, -1);
+        Assert.Equal("1", text);
+        text = stepper.Step(text, -1);
+        Assert.Equal("0", text);
+    }
+
+    [Fact]
+    public void Stepper_SameDirectionFromEmpty_KeepsCounting()
+    {
+        var stepper = new NumberStepper();
+        var text = stepper.Step("", 1);
+        text = stepper.Step(text, 1);
+        Assert.Equal("2", text);
+        // Geri alma yalnızca boş kutudan sonraki ilk ters düğmede; 2'den aşağı olağan sayılır: 1, sonra 0.
+        text = stepper.Step(text, -1);
+        Assert.Equal("1", text);
+        Assert.Equal("0", stepper.Step(text, -1));
+    }
+
+    [Fact]
+    public void Stepper_BoxChangedByHandAfterStep_ForgetsUndo()
+    {
+        // + ile 1 yazıldıktan sonra kutuya elle 5 yazıldı: − artık geri alma değil, olağan azaltma.
+        var stepper = new NumberStepper();
+        stepper.Step("", 1);
+        Assert.Equal("4", stepper.Step("5", -1));
+    }
+
+    [Fact]
+    public void Apply_ZeroStaysZero_AndCountsUp()
+    {
+        Assert.Equal("0", NumberStep.Apply("0", -1));
+        Assert.Equal("1", NumberStep.Apply("0", 1));
     }
 
     [Fact]

@@ -179,11 +179,14 @@ public partial class ItemCardViewModel : ObservableObject
 	/// <summary>Sayı kutusunun alabileceği en çok karakter; − / + de bunu aşmaz.</summary>
 	public int NumberMaxLength => 12;
 
-	[RelayCommand]
-	private void IncreaseNumber() => NumberText = NumberStep.Apply(NumberText, 1, NumberMaxLength);
+	// Boş kutuya yanlışlıkla basılan düğme ters düğmeyle geri alınsın diye son düğmeyi hatırlar (bkz. NumberStepper).
+	private readonly NumberStepper _stepper = new();
 
 	[RelayCommand]
-	private void DecreaseNumber() => NumberText = NumberStep.Apply(NumberText, -1, NumberMaxLength);
+	private void IncreaseNumber() => NumberText = _stepper.Step(NumberText, 1, NumberMaxLength);
+
+	[RelayCommand]
+	private void DecreaseNumber() => NumberText = _stepper.Step(NumberText, -1, NumberMaxLength);
 
 	partial void OnTextValueChanged(string value) => _changed();
 
