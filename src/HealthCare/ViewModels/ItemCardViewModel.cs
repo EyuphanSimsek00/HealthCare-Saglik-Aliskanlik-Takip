@@ -176,6 +176,15 @@ public partial class ItemCardViewModel : ObservableObject
 
 	partial void OnNumberTextChanged(string value) => _changed();
 
+	/// <summary>Sayı kutusunun alabileceği en çok karakter; − / + de bunu aşmaz.</summary>
+	public int NumberMaxLength => 12;
+
+	[RelayCommand]
+	private void IncreaseNumber() => NumberText = NumberStep.Apply(NumberText, 1, NumberMaxLength);
+
+	[RelayCommand]
+	private void DecreaseNumber() => NumberText = NumberStep.Apply(NumberText, -1, NumberMaxLength);
+
 	partial void OnTextValueChanged(string value) => _changed();
 
 	// --- Süre (saat + dakika tekerleği) ---
@@ -518,10 +527,8 @@ public partial class ItemCardViewModel : ObservableObject
 			.ToList();
 	}
 
-	/// <summary>Hem "7,5" hem "7.5" kabul edilir; binlik ayırıcı yoktur.</summary>
-	private static bool TryParseNumber(string text, out double number) =>
-		double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out number)
-		&& double.IsFinite(number);
+	/// <summary>Hem "7,5" hem "7.5" kabul edilir; kural − / + düğmeleriyle ortak (NumberStep).</summary>
+	private static bool TryParseNumber(string text, out double number) => NumberStep.TryParse(text, out number);
 }
 
 /// <summary>Kartta basılabilen tek değer (emoji, puan, var/yok, liste seçeneği ya da periyot). Seçili değerin rengi değer anlamı taşımaz.</summary>

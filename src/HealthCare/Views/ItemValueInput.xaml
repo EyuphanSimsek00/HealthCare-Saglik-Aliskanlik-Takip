@@ -50,26 +50,44 @@
                           BindableLayout.ItemsSource="{Binding Options}"
                           BindableLayout.ItemTemplate="{StaticResource ValueChip}" />
 
-        <!-- Sayı -->
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,6,0,0" IsVisible="{Binding ShowNumber}">
-            <Entry Text="{Binding NumberText}" Keyboard="Numeric" Placeholder="Değer" MaxLength="12" />
-            <Label Grid.Column="1" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
+        <!-- Sayı: kutunun iki yanında − / + (1'er; 0'ın altına inmez, bkz. NumberStep). Birim kutunun içinde sağda. -->
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,8,0,0" IsVisible="{Binding ShowNumber}">
+            <Button Text="−" Style="{StaticResource StepButton}" Command="{Binding DecreaseNumberCommand}"
+                    SemanticProperties.Description="Bir azalt" />
+            <Border Grid.Column="1" Style="{StaticResource InputField}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <Entry Text="{Binding NumberText}" Keyboard="Numeric" Placeholder="Değer" MaxLength="{Binding NumberMaxLength}"
+                           FontSize="18" HorizontalTextAlignment="Center" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+            <Button Grid.Column="2" Text="+" Style="{StaticResource StepButton}" Command="{Binding IncreaseNumberCommand}"
+                    SemanticProperties.Description="Bir artır" />
         </Grid>
 
         <!-- Tansiyon: büyük / küçük, birim mmHg. Değer hakkında renk ya da etiket yok. -->
-        <Grid ColumnDefinitions="*,Auto,*,Auto" ColumnSpacing="8" Margin="0,6,0,0" IsVisible="{Binding ShowBloodPressure}">
-            <Entry x:Name="BpHighEntry" Text="{Binding BpHighText}" Keyboard="Numeric" Placeholder="Büyük" MaxLength="5"
-                   ReturnType="Next" Completed="OnBpHighCompleted"
-                   SemanticProperties.Description="Tansiyon büyük değer" />
-            <Label Grid.Column="1" Text="/" FontSize="22" VerticalOptions="Center" />
-            <Entry x:Name="BpLowEntry" Grid.Column="2" Text="{Binding BpLowText}" Keyboard="Numeric" Placeholder="Küçük" MaxLength="5"
-                   SemanticProperties.Description="Tansiyon küçük değer" />
-            <Label Grid.Column="3" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
+        <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10" Margin="0,8,0,0" IsVisible="{Binding ShowBloodPressure}">
+            <Border Style="{StaticResource InputField}">
+                <Entry x:Name="BpHighEntry" Text="{Binding BpHighText}" Keyboard="Numeric" Placeholder="Büyük" MaxLength="5"
+                       FontSize="18" HorizontalTextAlignment="Center" VerticalOptions="Center"
+                       ReturnType="Next" Completed="OnBpHighCompleted"
+                       SemanticProperties.Description="Tansiyon büyük değer" />
+            </Border>
+            <Label Grid.Column="1" Text="/" FontSize="30" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
+            <Border Grid.Column="2" Style="{StaticResource InputField}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <Entry x:Name="BpLowEntry" Text="{Binding BpLowText}" Keyboard="Numeric" Placeholder="Küçük" MaxLength="5"
+                           FontSize="18" HorizontalTextAlignment="Center" VerticalOptions="Center"
+                           SemanticProperties.Description="Tansiyon küçük değer" />
+                    <Label Grid.Column="1" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
+                </Grid>
+            </Border>
         </Grid>
 
         <!-- Yazı -->
-        <Editor Text="{Binding TextValue}" Placeholder="Yazın" AutoSize="TextChanges" MaxLength="{Binding TextMaxLength}"
-                Margin="0,6,0,0" IsVisible="{Binding ShowText}" />
+        <Border Style="{StaticResource InputField}" Margin="0,8,0,0" IsVisible="{Binding ShowText}">
+            <Editor Text="{Binding TextValue}" Placeholder="Yazın" AutoSize="TextChanges" MaxLength="{Binding TextMaxLength}" />
+        </Border>
 
         <Button Text="Vazgeç" Command="{Binding CancelChangeCommand}" IsVisible="{Binding CanCancelChange}"
                 HorizontalOptions="Start" BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />

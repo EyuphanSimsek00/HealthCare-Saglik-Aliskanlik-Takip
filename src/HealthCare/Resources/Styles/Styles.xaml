@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ResourceDictionary 
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:services="clr-namespace:HealthCare.Services">
 
     <Style TargetType="ActivityIndicator">
         <Setter Property="Color" Value="{AppThemeBinding Light={StaticResource PrimaryStrong}, Dark={StaticResource White}}" />
@@ -89,6 +90,8 @@
     </Style>
 
     <Style TargetType="Editor">
+        <!-- Odaklanınca çevresindeki InputField kutusunun kenarı alan rengine döner (alt çizgi yok, bkz. MauiProgram). -->
+        <Setter Property="services:InputFocus.Highlight" Value="True" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource White}}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="MontserratRegular"/>
@@ -111,6 +114,7 @@
     </Style>
 
     <Style TargetType="Entry">
+        <Setter Property="services:InputFocus.Highlight" Value="True" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource White}}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="MontserratRegular"/>
@@ -466,6 +470,42 @@
         <Setter Property="FontFamily" Value="MontserratSemibold" />
         <Setter Property="TextColor" Value="{DynamicResource AreaOnAccent}" />
         <Setter Property="HorizontalOptions" Value="Center" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
+    <!-- Giriş kutusu: Entry ya da Editor bunun içine konur. Çiplerle aynı dolgu ve kenar; odakta kenar alan rengine
+         döner (InputFocus). Yükseklik en az 48: tek satırlı kutu çiplerle aynı boyda, not kutusu yazdıkça uzar. -->
+    <Style TargetType="Border" x:Key="InputField">
+        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+        <Setter Property="StrokeThickness" Value="1.5" />
+        <Setter Property="Stroke" Value="{DynamicResource AreaEdge}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource AreaBackground}" />
+        <Setter Property="MinimumHeightRequest" Value="48" />
+        <Setter Property="Padding" Value="12,0" />
+    </Style>
+
+    <!-- Çerçeveli seçicinin (Picker) sağındaki ok: çizgi kalkınca seçici yazı kutusundan ayırt edilmiyordu. Dokunuşu
+         alttaki seçiciye bırakır. -->
+    <Style TargetType="Label" x:Key="PickerArrow">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+        <Setter Property="HorizontalOptions" Value="End" />
+        <Setter Property="VerticalOptions" Value="Center" />
+        <Setter Property="InputTransparent" Value="True" />
+    </Style>
+
+    <!-- Sayı kutusunun yanındaki yuvarlak − / + düğmeleri -->
+    <Style TargetType="Button" x:Key="StepButton">
+        <Setter Property="WidthRequest" Value="48" />
+        <Setter Property="HeightRequest" Value="48" />
+        <Setter Property="CornerRadius" Value="24" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontFamily" Value="MontserratSemibold" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource AreaBackground}" />
+        <Setter Property="TextColor" Value="{DynamicResource AreaStrong}" />
+        <Setter Property="BorderColor" Value="{DynamicResource AreaEdge}" />
+        <Setter Property="BorderWidth" Value="1.5" />
         <Setter Property="VerticalOptions" Value="Center" />
     </Style>
 

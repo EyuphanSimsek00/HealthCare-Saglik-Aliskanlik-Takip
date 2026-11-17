@@ -83,8 +83,10 @@
                             <TapGestureRecognizer Command="{Binding OpenNotesCommand}" />
                         </Label.GestureRecognizers>
                     </Label>
-                    <Editor Text="{Binding NoteText}" Placeholder="Bugün aklından geçenler" AutoSize="TextChanges"
-                            MaxLength="{Binding NoteMaxLength}" Margin="0,6,0,0" />
+                    <Border Style="{StaticResource InputField}" Margin="0,8,0,0">
+                        <Editor Text="{Binding NoteText}" Placeholder="Bugün aklından geçenler" AutoSize="TextChanges"
+                                MaxLength="{Binding NoteMaxLength}" />
+                    </Border>
                 </VerticalStackLayout>
             </Border>
 
