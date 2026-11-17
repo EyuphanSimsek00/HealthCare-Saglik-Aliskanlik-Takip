@@ -23,8 +23,9 @@
     </Style>
 
     <Style TargetType="Button">
-        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource OnPrimary}, Dark={StaticResource PrimaryDarkText}}" />
-        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+        <!-- Alan rengi: Sağlık sayfalarında mercan (AreaTheme). Uygulama yalnızca açık temada, o yüzden koyu tema ayrımı yok. -->
+        <Setter Property="TextColor" Value="{DynamicResource AreaOnAccent}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource AreaAccent}" />
         <Setter Property="FontFamily" Value="MontserratSemibold"/>
         <Setter Property="FontSize" Value="15"/>
         <Setter Property="BorderWidth" Value="0"/>
@@ -461,7 +462,7 @@
     <Style TargetType="Label" x:Key="SectionHeader">
         <Setter Property="FontFamily" Value="MontserratSemibold" />
         <Setter Property="FontSize" Value="20" />
-        <Setter Property="TextColor" Value="{StaticResource PrimaryStrong}" />
+        <Setter Property="TextColor" Value="{DynamicResource AreaStrong}" />
     </Style>
 
     <Style TargetType="TabbedPage">

@@ -19,6 +19,24 @@
     <Color x:Key="CardEdgeDark">#DCE3D0</Color>         <!-- kabartma: gölgede kalan kenar -->
     <Color x:Key="CardShadow">#3B4A1E</Color>
 
+    <!-- Sağlık alanının tonları (yumuşak mercan, 2026-11-17). Alanın kimliğidir; değer anlamı taşımaz. -->
+    <Color x:Key="HealthAccent">#E58A7B</Color>
+    <Color x:Key="HealthOnAccent">#5A2A24</Color>
+    <Color x:Key="HealthStrong">#A8473A</Color>
+    <Color x:Key="HealthSoft">#F8E1DC</Color>
+    <Color x:Key="HealthBackground">#FBF5F3</Color>
+    <Color x:Key="HealthEdge">#EBD9D4</Color>
+
+    <!-- Alan renkleri: alanı belli olan sayfalar bunları DynamicResource ile kullanır. Buradaki değerler varsayılan yeşildir
+         (Günlük); Sağlık'ta AreaTheme aynı anahtarları sayfanın kendi kaynaklarına mercan olarak yazar. Değerler yukarıdaki
+         Primary* tonlarıyla aynı olmalı. -->
+    <Color x:Key="AreaAccent">#A2CD5A</Color>
+    <Color x:Key="AreaOnAccent">#3B4A1E</Color>
+    <Color x:Key="AreaStrong">#556B2F</Color>
+    <Color x:Key="AreaSoft">#E3F0CC</Color>
+    <Color x:Key="AreaBackground">#F6F8F1</Color>
+    <Color x:Key="AreaEdge">#DCE3D0</Color>
+
     <!-- Şablondan kalanlar -->
     <Color x:Key="PrimaryDark">#A2CD5A</Color>
     <Color x:Key="PrimaryDarkText">#242424</Color>

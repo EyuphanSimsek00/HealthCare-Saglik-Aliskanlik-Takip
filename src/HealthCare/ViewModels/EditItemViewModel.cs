@@ -42,6 +42,10 @@ public partial class EditItemViewModel(HealthCareDatabase database, TrackItemSer
 	[ObservableProperty]
 	public partial bool ShowOptions { get; set; }
 
+	/// <summary>Sayfa kalemin alanının rengini alır (Sağlık kalemi mercan).</summary>
+	[ObservableProperty]
+	public partial Area ItemArea { get; set; }
+
 	public ObservableCollection<EditOptionViewModel> Options { get; } = [];
 
 	[ObservableProperty]
@@ -54,6 +58,7 @@ public partial class EditItemViewModel(HealthCareDatabase database, TrackItemSer
 		Name = _item.Name;
 		Unit = _item.Unit ?? "";
 		Dose = _item.Dose ?? "";
+		ItemArea = _item.Area;
 		FixedInfo = $"{DisplayNames.Of(_item.Area)} · {DisplayNames.Of(_item.MeasureType)} · {DisplayNames.Of(_item.Frequency)}";
 		CanRename = !(_item.IsBuiltIn && _item.Name == BuiltInNames.Note);
 		ShowUnit = _item.MeasureType == MeasureType.Number;

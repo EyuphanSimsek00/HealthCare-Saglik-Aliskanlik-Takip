@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Günlük/Sağlık seçici: ana ekran ve Ayarlar birlikte kullanır. Seçili alanın zemini dolu, diğeri soluk; iki yarısı eşit.
+     Renkler bulunduğu sayfanın alan renginden gelir (AreaTheme). -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:views="clr-namespace:HealthCare.Views"
+             x:Class="HealthCare.Views.AreaSelector"
+             x:Name="Root">
+
+    <Border StrokeThickness="0" StrokeShape="RoundRectangle 18" BackgroundColor="{DynamicResource AreaSoft}" Padding="4">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+            <Border StrokeThickness="0" StrokeShape="RoundRectangle 14" HeightRequest="40" Padding="14,0"
+                    BackgroundColor="Transparent" Opacity="0.6" SemanticProperties.Description="Günlük alanını göster">
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border" Binding="{Binding IsDaily, Source={x:Reference Root}, x:DataType=views:AreaSelector}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{DynamicResource AreaAccent}" />
+                        <Setter Property="Opacity" Value="1" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnDailyTapped" />
+                </Border.GestureRecognizers>
+                <Label Text="Günlük" FontFamily="MontserratSemibold" TextColor="{DynamicResource AreaOnAccent}"
+                       HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
+            <Border Grid.Column="1" StrokeThickness="0" StrokeShape="RoundRectangle 14" HeightRequest="40" Padding="14,0"
+                    BackgroundColor="Transparent" Opacity="0.6" SemanticProperties.Description="Sağlık alanını göster">
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border" Binding="{Binding IsHealth, Source={x:Reference Root}, x:DataType=views:AreaSelector}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{DynamicResource AreaAccent}" />
+                        <Setter Property="Opacity" Value="1" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnHealthTapped" />
+                </Border.GestureRecognizers>
+                <Label Text="Sağlık" FontFamily="MontserratSemibold" TextColor="{DynamicResource AreaOnAccent}"
+                       HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
+        </Grid>
+    </Border>
+
+</ContentView>
