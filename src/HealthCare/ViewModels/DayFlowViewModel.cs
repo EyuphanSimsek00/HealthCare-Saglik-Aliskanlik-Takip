@@ -56,7 +56,7 @@ public partial class DayFlowViewModel(HealthCareDatabase database, TrackItemServ
 		{
 			var item = itemsById[entry.TrackItemId];
 			var options = optionsById.GetValueOrDefault(item.Id) ?? [];
-			Flow.Add(new FlowRowViewModel(entry, $"{entry.Timestamp:HH:mm}", EntryText.Title(item, entry), EntryText.Value(item, entry, options)));
+			Flow.Add(new FlowRowViewModel(entry, $"{entry.Timestamp:HH:mm}", EntryText.Title(item, entry), EntryText.Value(item, entry, options), ItemIcons.Display(item)));
 		}
 		IsFlowEmpty = Flow.Count == 0;
 		HasNotes = itemsById.Values.Any(i => i.IsBuiltIn && i.Name == BuiltInNames.Note);
