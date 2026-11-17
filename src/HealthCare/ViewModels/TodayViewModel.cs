@@ -92,6 +92,10 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	/// </summary>
 	public async Task LoadIfChangedAsync()
 	{
+		// Aynı sayfa geri geldi (alt sayfadan dönüş): değerler kartlarda duruyor, kaybolurken bırakılan kopya artık eski.
+		// Silinmezse sonradan kaydedilen bir değer, sayfa bir gün yeniden kurulunca bekleyen değer olarak geri gelirdi.
+		if (_loadedDate != default)
+			keptDrafts.Clear();
 		if (_loadedDate == DateTime.Now.Date && _loadedVersion == database.Version)
 			return;
 		await LoadAsync();
@@ -110,9 +114,18 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	/// </summary>
 	public void KeepDrafts()
 	{
+		// Kartlar kurulurken sayfa kapanırsa kartlar henüz boş; şimdi yazmak depodakileri silerdi. Kurulum bitince yazılır.
+		if (_loading)
+		{
+			_keepWhenLoaded = true;
+			return;
+		}
 		if (_loadedDate != default)
 			keptDrafts.Keep(_loadedDate, CurrentDrafts(), NoteText);
 	}
+
+	private bool _loading;
+	private bool _keepWhenLoaded;
 
 	/// <summary>
 	/// Kartları veri tabanından baştan kurar ve her kalemin kaydedilmemiş değerini yeni kartına taşır (kalem pasife
@@ -121,19 +134,39 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	/// </summary>
 	public async Task LoadAsync()
 	{
+		_loading = true;
+		try
+		{
+			await LoadCoreAsync();
+		}
+		finally
+		{
+			_loading = false;
+		}
+		if (_keepWhenLoaded)
+		{
+			_keepWhenLoaded = false;
+			KeepDrafts();
+		}
+	}
+
+	private async Task LoadCoreAsync()
+	{
 		await database.InitAsync();
 		var today = DateTime.Now.Date;
+		// İlk yükleme: bir önceki (Shell'in attığı) sayfanın bıraktıkları. Depo ancak kartlar kurulunca boşaltılır;
+		// arada hata olursa değerler bir sonraki denemede yine bulunur. İlk yüklemenin bitmediği _loadedDate'in hâlâ boş
+		// olmasından anlaşılır, o yüzden tarih en sonda yazılır.
+		var firstLoad = _loadedDate == default;
 		IReadOnlyDictionary<int, CardDraft> drafts;
-		if (_loadedDate == default)
+		if (firstLoad)
 		{
-			var kept = keptDrafts.Take(today);
+			var kept = keptDrafts.Peek(today);
 			drafts = kept.Cards;
-			if (NoteText.Length == 0)
-				NoteText = kept.Note;
+			NoteText = kept.Note;
 		}
 		else
 			drafts = _loadedDate == today ? CurrentDrafts() : new Dictionary<int, CardDraft>();
-		_loadedDate = today;
 		// Sayaç okumadan önce alınır: okuma sırasında bir yazma olursa bir sonraki görünüşte yine yüklensin.
 		var version = database.Version;
 		DateText = today.ToString("d MMMM dddd", Turkish);
@@ -168,6 +201,9 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		ShowCardsOfSelectedArea();
 		await RefreshFlowSummaryAsync(todayList);
 		_loadedVersion = version;
+		_loadedDate = today;
+		if (firstLoad)
+			keptDrafts.Clear();
 	}
 
 	// --- Günün akışı bağlantısı (akışın kendisi ayrı sayfada) ---
@@ -282,6 +318,8 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 				// Önceki kartlar kaydedildi; hatalı kartın değeri düzeltilsin diye ekranda kalır.
 				await Shell.Current.DisplayAlertAsync($"{card.Name} kaydedilemedi", ex.Message, "Tamam");
 				RefreshHasChanges();
+				// Önceki kartlar kendi kaydını yerinde güncelledi; sayfaya dönünce boşuna yeniden yüklenmesin.
+				_loadedVersion = database.Version;
 				return;
 			}
 		}

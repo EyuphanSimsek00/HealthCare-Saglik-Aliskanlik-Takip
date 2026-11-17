@@ -21,13 +21,13 @@ public sealed class TodayDrafts
 	}
 
 	/// <summary>
-	/// Tutulanları verir ve depoyu boşaltır; bir kez kullanılsın, sonradan kaydedilmiş bir değer yeniden belirmesin.
-	/// Gün değiştiyse boş döner: dünkü değer bugüne kaydedilmesin (kullanıcı kararı).
+	/// Tutulanları verir, depoyu boşaltmaz: yeni sayfa kartlarını kurmayı bitirince <see cref="Clear"/> çağırır; kurulum
+	/// yarıda kalırsa (hata ya da sayfa hemen kapandı) değerler kaybolmasın. Gün değiştiyse boş döner: dünkü değer
+	/// bugüne kaydedilmesin (kullanıcı kararı).
 	/// </summary>
-	public (IReadOnlyDictionary<int, CardDraft> Cards, string Note) Take(DateTime today)
-	{
-		var result = _date == today ? (_cards, _note) : (new Dictionary<int, CardDraft>(), "");
-		Keep(default, new Dictionary<int, CardDraft>(), "");
-		return result;
-	}
+	public (IReadOnlyDictionary<int, CardDraft> Cards, string Note) Peek(DateTime today) =>
+		_date == today ? (_cards, _note) : (new Dictionary<int, CardDraft>(), "");
+
+	/// <summary>Değerler bir sayfaya geçti ya da sayfa hâlâ elinde tutuyor; sonradan kaydedilen bir değer yeniden belirmesin.</summary>
+	public void Clear() => Keep(default, new Dictionary<int, CardDraft>(), "");
 }

@@ -481,11 +481,12 @@ public partial class ItemCardViewModel : ObservableObject
 	/// <summary>
 	/// Kartın kaydedilmemiş girişi; ana ekran kartları yeniden kurarken (başka sayfada veri değişti) eski karttan alınıp
 	/// aynı kalemin yeni kartına konur. Böylece sayfalar arası gidip gelince seçimler kaybolmaz (kullanıcı kararı,
-	/// 2026-11-18). Kaydedilecek bir şey yoksa null.
+	/// 2026-11-18). Kaydedilecek bir şey yoksa null. Yalnızca "Değiştir"e basılıp bir şey değiştirilmediyse de null:
+	/// kayıtlı değerin eski kopyası taşınırsa başka sayfada yapılan bir düzeltmenin üstüne yazılırdı.
 	/// </summary>
 	public CardDraft? TakeDraft()
 	{
-		if (!HasChange && !IsChanging && !DurationTouched)
+		if (!HasChange && !DurationTouched)
 			return null;
 		return new CardDraft(
 			SelectedPeriod, SelectedValue, NumberText, BpHighText, BpLowText, TextValue,
@@ -516,10 +517,12 @@ public partial class ItemCardViewModel : ObservableObject
 				option.IsSelected = draft.ListIds.Contains((int)option.Value);
 		if (draft.Duration is { } duration)
 		{
-			// Özellikler doğrudan yazılır: tekerlek oynatılmış sayılsın, "Onayla" görünsün.
+			// Değer kartta zaten aynıysa özellik değişmez ve "oynatıldı" bilgisi kendiliğinden gelmez; elle verilir ki
+			// "Onayla" görünsün ve değer bir sonraki taşımada da kaybolmasın.
 			IsDurationPickerOpen = true;
 			DurationHours = duration.Hours;
 			DurationMinutes = duration.Minutes;
+			DurationTouched = true;
 		}
 		_changed();
 	}
