@@ -15,9 +15,9 @@ public partial class AppShell : Shell
 	}
 
 	/// <summary>
-	/// Yan menü açıkken geri tuşu yalnızca menüyü kapatır. MAUI bunu kendisi yapmıyor: Bugün'de basış uygulamayı
-	/// kapatıyor (kaydedilmemiş değerler kayboluyordu), diğer sayfalarda menü açık kalıp Bugün'e gidiliyordu
-	/// (2026-11-18 telefonda görüldü). Menü kapalıyken her sayfa kendi geri davranışını sürdürür.
+	/// Yan menü açıkken geri tuşu yalnızca menüyü kapatır. MAUI bunu kendisi yapmıyor: Bugün'de menüyü kapatmak için
+	/// basılan geri tuşu uygulamayı kapatıyor, diğer sayfalarda menü açık kalıp Bugün'e gidiliyordu (2026-11-18 telefonda
+	/// görüldü). Menü kapalıyken her sayfa kendi geri davranışını sürdürür (Bugün'de uygulama kapanır, Android'in olağanı).
 	/// </summary>
 	protected override bool OnBackButtonPressed()
 	{
