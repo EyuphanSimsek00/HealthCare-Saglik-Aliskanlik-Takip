@@ -67,25 +67,60 @@ public class NumberStepTests
     }
 
     [Fact]
-    public void Stepper_SameDirectionFromEmpty_KeepsCounting()
+    public void Stepper_PlusPlusMinusMinus_FromEmpty_GivesEmptyBoxBack()
     {
+        // Boştan yalnızca düğmelerle oynanınca başlangıca dönüş kutuyu boşaltır (kullanıcı kararı).
         var stepper = new NumberStepper();
         var text = stepper.Step("", 1);
         text = stepper.Step(text, 1);
         Assert.Equal("2", text);
-        // Geri alma yalnızca boş kutudan sonraki ilk ters düğmede; 2'den aşağı olağan sayılır: 1, sonra 0.
         text = stepper.Step(text, -1);
+        Assert.Equal("1", text);
+        Assert.Equal("", stepper.Step(text, -1));
+    }
+
+    [Fact]
+    public void Stepper_MinusTwiceThenPlus_FromEmpty_GivesEmptyBoxBack()
+    {
+        // − ile başlandı: 0'da kalır, + başlangıca döndürür.
+        var stepper = new NumberStepper();
+        var text = stepper.Step("", -1);
+        text = stepper.Step(text, -1);
+        Assert.Equal("0", text);
+        Assert.Equal("", stepper.Step(text, 1));
+    }
+
+    [Fact]
+    public void Stepper_AfterEmptying_NextPressStartsAgain()
+    {
+        var stepper = new NumberStepper();
+        var text = stepper.Step(stepper.Step("", 1), -1);
+        Assert.Equal("", text);
+        Assert.Equal("0", stepper.Step(text, -1));
+    }
+
+    [Fact]
+    public void Stepper_AfterReset_SameTextCountsDownToZero()
+    {
+        // + + ile 2 yazılıp kaydedildi, sonra "Değiştir" kayıtlı 2'yi kutuya geri yazdı (aynı yazı): sayfa Reset çağırır,
+        // kayıtlı değerden geri sayma 0'a inmeli.
+        var stepper = new NumberStepper();
+        stepper.Step(stepper.Step("", 1), 1);
+        stepper.Reset();
+        var text = stepper.Step("2", -1);
         Assert.Equal("1", text);
         Assert.Equal("0", stepper.Step(text, -1));
     }
 
     [Fact]
-    public void Stepper_BoxChangedByHandAfterStep_ForgetsUndo()
+    public void Stepper_BoxChangedByHandAfterStep_CountsDownToZero()
     {
-        // + ile 1 yazıldıktan sonra kutuya elle 5 yazıldı: − artık geri alma değil, olağan azaltma.
+        // + ile 1 yazıldıktan sonra kutuya elle 2 yazıldı: artık boştan başlamış sayılmaz, 0'a iner.
         var stepper = new NumberStepper();
         stepper.Step("", 1);
-        Assert.Equal("4", stepper.Step("5", -1));
+        var text = stepper.Step("2", -1);
+        Assert.Equal("1", text);
+        Assert.Equal("0", stepper.Step(text, -1));
     }
 
     [Fact]
