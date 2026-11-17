@@ -100,6 +100,19 @@ public class NumberStepTests
     }
 
     [Fact]
+    public void Stepper_AfterReset_SameTextCountsDownToZero()
+    {
+        // + + ile 2 yazılıp kaydedildi, sonra "Değiştir" kayıtlı 2'yi kutuya geri yazdı (aynı yazı): sayfa Reset çağırır,
+        // kayıtlı değerden geri sayma 0'a inmeli.
+        var stepper = new NumberStepper();
+        stepper.Step(stepper.Step("", 1), 1);
+        stepper.Reset();
+        var text = stepper.Step("2", -1);
+        Assert.Equal("1", text);
+        Assert.Equal("0", stepper.Step(text, -1));
+    }
+
+    [Fact]
     public void Stepper_BoxChangedByHandAfterStep_CountsDownToZero()
     {
         // + ile 1 yazıldıktan sonra kutuya elle 2 yazıldı: artık boştan başlamış sayılmaz, 0'a iner.

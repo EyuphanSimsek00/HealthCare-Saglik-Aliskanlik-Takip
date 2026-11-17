@@ -174,19 +174,40 @@ public partial class ItemCardViewModel : ObservableObject
 
 	partial void OnBpLowTextChanged(string value) => _changed();
 
-	partial void OnNumberTextChanged(string value) => _changed();
+	partial void OnNumberTextChanged(string value)
+	{
+		if (!_stepping)
+			_stepper.Reset();
+		_changed();
+	}
 
 	/// <summary>Sayı kutusunun alabileceği en çok karakter; − / + de bunu aşmaz.</summary>
 	public int NumberMaxLength => 12;
 
-	// Boş kutuya yanlışlıkla basılan düğme ters düğmeyle geri alınsın diye son düğmeyi hatırlar (bkz. NumberStepper).
+	// Boş kutudan yalnızca düğmelerle oynanırsa başlangıca dönünce kutuyu yeniden boşaltır (bkz. NumberStepper).
+	// Yazı düğmeler dışında bir yoldan değişince (elle yazma, kayıtlı değerin yüklenmesi, kayıttan sonra boşalma,
+	// taşınan değer) bu bilgi sıfırlanır; yoksa "Değiştir" ile gelen kayıtlı 2'den geri sayınca 0 yerine kutu boşalırdı.
 	private readonly NumberStepper _stepper = new();
+	private bool _stepping;
 
 	[RelayCommand]
-	private void IncreaseNumber() => NumberText = _stepper.Step(NumberText, 1, NumberMaxLength);
+	private void IncreaseNumber() => Step(1);
 
 	[RelayCommand]
-	private void DecreaseNumber() => NumberText = _stepper.Step(NumberText, -1, NumberMaxLength);
+	private void DecreaseNumber() => Step(-1);
+
+	private void Step(int delta)
+	{
+		_stepping = true;
+		try
+		{
+			NumberText = _stepper.Step(NumberText, delta, NumberMaxLength);
+		}
+		finally
+		{
+			_stepping = false;
+		}
+	}
 
 	partial void OnTextValueChanged(string value) => _changed();
 

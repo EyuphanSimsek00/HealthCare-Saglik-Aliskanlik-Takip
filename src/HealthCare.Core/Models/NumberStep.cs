@@ -72,8 +72,9 @@ public sealed class NumberStepper
 
 		var result = NumberStep.Apply(text, delta, maxLength);
 
-		var backToStart = _startedWith > 0 && delta < 0 && NumberStep.TryParse(result, out var value) && value == 0
-			|| _startedWith < 0 && delta > 0 && current == "0";
+		// Boştan yalnızca düğmelerle gelinen değerler tam sayı yazısıdır; "0" ile karşılaştırmak yeter.
+		var backToStart = (_startedWith > 0 && delta < 0 && result == "0")
+			|| (_startedWith < 0 && delta > 0 && current == "0");
 		if (backToStart)
 		{
 			_startedWith = 0;
@@ -81,5 +82,15 @@ public sealed class NumberStepper
 		}
 		_last = _startedWith != 0 ? result : null;
 		return result;
+	}
+
+	/// <summary>
+	/// Kutu düğmeler dışında bir yoldan değişti (elle yazıldı, kayıtlı değer yüklendi, kayıttan sonra boşaldı): artık
+	/// boştan düğmelerle başlamış sayılmaz. Yazı karşılaştırması bunu her zaman yakalayamaz; aynı yazı geri gelebilir.
+	/// </summary>
+	public void Reset()
+	{
+		_last = null;
+		_startedWith = 0;
 	}
 }
