@@ -237,6 +237,22 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		await AfterSaveAsync(toSave.Count == 1 ? $"{toSave[0].Name} kaydedildi" : $"{toSave.Count} kalem kaydedildi");
 	}
 
+	/// <summary>
+	/// Çıkarken kaybolacak olanların kısa özeti ("2 kalem ve not kaydedilmedi."); hiçbir şey yoksa boş. Geri tuşuyla
+	/// uygulamadan çıkmadan önce sorulur (kullanıcı kararı, 2026-11-18). İki alan da sayılır: Günlük'te yazılıp Sağlık'a
+	/// geçilince o değerler ekranda görünmez ama hâlâ bekler. Sağlık'tayken gizli kalan yarım not da sayılır.
+	/// </summary>
+	public string? UnsavedSummary
+	{
+		get
+		{
+			var pending = _cardsByArea.Values.SelectMany(cards => cards).Count(c => c.HasChange);
+			if (pending == 0)
+				return HasNote ? "Not kaydedilmedi." : null;
+			return HasNote ? $"{pending} kalem ve not kaydedilmedi." : $"{pending} kalem kaydedilmedi.";
+		}
+	}
+
 	/// <summary>Kayıttan sonra altta kısa süre görünen bildirim ("Kaydedildi" şeridi); sayfa gösterir.</summary>
 	public event Action<string>? SavedNotice;
 
