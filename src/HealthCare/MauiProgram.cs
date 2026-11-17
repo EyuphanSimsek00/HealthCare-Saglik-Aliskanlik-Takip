@@ -71,6 +71,11 @@ public static class MauiProgram
 
 		builder.Services.AddTransient<TodayPage>();
 		builder.Services.AddTransient<TodayViewModel>();
+		// Shell, menüden başka sayfaya geçince Bugün sayfasını atıp dönüşte yenisini (ve yeni modelini) kuruyor. Kaydedilmemiş
+		// seçimler sayfalar arasında bu tek örnekle taşınır (kullanıcı kararı, 2026-11-18). Modelin kendisi tek örnek
+		// yapılamıyor: kart listesi atılan eski sayfaya bağlı kalıyor, liste değişince MAUI o sayfanın silinmiş
+		// görünümlerine dokunup çöküyor (2026-11-18 telefonda görüldü).
+		builder.Services.AddSingleton<TodayDrafts>();
 		builder.Services.AddTransient<AddItemPage>();
 		builder.Services.AddTransient<AddItemViewModel>();
 		builder.Services.AddTransient<DayFlowPage>();

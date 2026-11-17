@@ -476,6 +476,57 @@ public partial class ItemCardViewModel : ObservableObject
 		_changed();
 	}
 
+	// --- Kaydedilmemiş değeri yeni karta taşıma ---
+
+	/// <summary>
+	/// Kartın kaydedilmemiş girişi; ana ekran kartları yeniden kurarken (başka sayfada veri değişti) eski karttan alınıp
+	/// aynı kalemin yeni kartına konur. Böylece sayfalar arası gidip gelince seçimler kaybolmaz (kullanıcı kararı,
+	/// 2026-11-18). Kaydedilecek bir şey yoksa null. Yalnızca "Değiştir"e basılıp bir şey değiştirilmediyse de null:
+	/// kayıtlı değerin eski kopyası taşınırsa başka sayfada yapılan bir düzeltmenin üstüne yazılırdı.
+	/// </summary>
+	public CardDraft? TakeDraft()
+	{
+		if (!HasChange && !DurationTouched)
+			return null;
+		return new CardDraft(
+			SelectedPeriod, SelectedValue, NumberText, BpHighText, BpLowText, TextValue,
+			IsList ? SelectedListIds() : [],
+			DurationTouched ? (DurationHours, DurationMinutes) : null);
+	}
+
+	/// <summary>
+	/// Eski kartın girişini bu karta koyar. Kart veri tabanının güncel hâliyle kurulmuştur; değer onun üstüne yazılır.
+	/// Artık olmayan bir seçenek (pasife çekilmiş liste seçeneği gibi) düşer. Kayıtlı değer varken giriş kapalıysa
+	/// "Değiştir" açılır ki taşınan değer görünsün; aradaki kayıt silindiyse değer yeni kayıt olarak bekler.
+	/// </summary>
+	public void ApplyDraft(CardDraft draft)
+	{
+		if (Periods.Count > 0 && draft.Period is { } period)
+			SelectedPeriod = period;
+		if (IsInputClosed)
+			StartChange();
+
+		if (Options.Any(o => o.Value == draft.SelectedValue))
+			SelectedValue = draft.SelectedValue;
+		NumberText = draft.NumberText;
+		BpHighText = draft.BpHighText;
+		BpLowText = draft.BpLowText;
+		TextValue = draft.TextValue;
+		if (IsList)
+			foreach (var option in Options)
+				option.IsSelected = draft.ListIds.Contains((int)option.Value);
+		if (draft.Duration is { } duration)
+		{
+			// Değer kartta zaten aynıysa özellik değişmez ve "oynatıldı" bilgisi kendiliğinden gelmez; elle verilir ki
+			// "Onayla" görünsün ve değer bir sonraki taşımada da kaybolmasın.
+			IsDurationPickerOpen = true;
+			DurationHours = duration.Hours;
+			DurationMinutes = duration.Minutes;
+			DurationTouched = true;
+		}
+		_changed();
+	}
+
 	private void ShowSaved(Entry entry)
 	{
 		_saved = entry;
@@ -530,6 +581,11 @@ public partial class ItemCardViewModel : ObservableObject
 	/// <summary>Hem "7,5" hem "7.5" kabul edilir; kural − / + düğmeleriyle ortak (NumberStep).</summary>
 	private static bool TryParseNumber(string text, out double number) => NumberStep.TryParse(text, out number);
 }
+
+/// <summary>Bir kartın kaydedilmemiş girişi (bkz. <see cref="ItemCardViewModel.TakeDraft"/>).</summary>
+public sealed record CardDraft(
+	DayPeriod? Period, double? SelectedValue, string NumberText, string BpHighText, string BpLowText,
+	string TextValue, IReadOnlyList<int> ListIds, (int Hours, int Minutes)? Duration);
 
 /// <summary>Kartta basılabilen tek değer (emoji, puan, var/yok, liste seçeneği ya da periyot). Seçili değerin rengi değer anlamı taşımaz.</summary>
 public partial class ValueOption(double value, string label, double fontSize, Action<ValueOption> onTap) : ObservableObject

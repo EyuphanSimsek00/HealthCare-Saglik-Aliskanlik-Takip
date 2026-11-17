@@ -19,6 +19,20 @@ public class HealthCareDatabase
         _time = time ?? TimeProvider.System;
     }
 
+    private long _version;
+
+    /// <summary>
+    /// Veri her değiştiğinde artan sayaç. Ana ekran başka sayfadan dönünce buna bakar: değişmediyse kartları yeniden
+    /// kurmaz, kaydedilmemiş seçimler olduğu gibi kalır. Yalnızca uygulama açıkken anlamlıdır, kalıcı değildir.
+    /// Sayaç sqlite-net'in TableChanged olayından artar: nesneyle yapılan ekleme, güncelleme ve silme (Insert, Update,
+    /// Delete ve toplu hâlleri) sayılır; elle yazılmış SQL (Execute) ve sorguyla toplu silme sayılmaz. Servislerde böyle
+    /// bir yazma eklenirse sayaç ayrıca artırılmalı (<see cref="MarkChanged"/>).
+    /// </summary>
+    public long Version => Interlocked.Read(ref _version);
+
+    /// <summary>TableChanged'ın görmediği bir yazmadan sonra çağrılır.</summary>
+    public void MarkChanged() => Interlocked.Increment(ref _version);
+
     private Task? _init;
 
     /// <summary>Birden çok kez çağrılabilir; hazırlık yalnızca bir kez yapılır, sonraki çağrılar onu bekler.</summary>
@@ -27,6 +41,8 @@ public class HealthCareDatabase
     private async Task InitCoreAsync()
     {
         await Connection.CreateTablesAsync<TrackItem, ListOption, Entry>();
+        // Bağlantı burada zaten açık; kurucuda açmak uygulama açılışında ana iş parçacığını bekletirdi.
+        Connection.GetConnection().TableChanged += (_, _) => MarkChanged();
 
         if (await Connection.Table<TrackItem>().CountAsync() == 0)
             await SeedAsync();

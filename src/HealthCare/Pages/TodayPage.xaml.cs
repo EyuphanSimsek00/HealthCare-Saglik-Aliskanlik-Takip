@@ -88,8 +88,9 @@ public partial class TodayPage : ContentPage
 	protected override async void OnAppearing()
 	{
 		base.OnAppearing();
-		// Kalem ekleme sayfasından dönüşte kartlar yenilenir.
-		await _viewModel.LoadAsync();
+		// Başka sayfada veri değiştiyse (kalem eklendi, sıra değişti, kayıt silindi) kartlar yenilenir; kaydedilmemiş
+		// seçimler yeni kartlara taşınır. Değişmediyse sayfa olduğu gibi kalır.
+		await _viewModel.LoadIfChangedAsync();
 		// Arka plandan dönüşte gün değiştiyse kartlar yenilenir.
 		if (Window is { } window)
 		{
@@ -101,6 +102,8 @@ public partial class TodayPage : ContentPage
 	protected override void OnDisappearing()
 	{
 		base.OnDisappearing();
+		// Menüden başka sayfaya geçilince Shell bu sayfayı atabiliyor; kaydedilmemiş değerler yeni sayfaya taşınsın.
+		_viewModel.KeepDrafts();
 		if (Window is { } window)
 			window.Resumed -= OnWindowResumed;
 	}
