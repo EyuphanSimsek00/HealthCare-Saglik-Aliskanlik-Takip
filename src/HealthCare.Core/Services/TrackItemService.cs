@@ -62,6 +62,7 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
             item.MultiSelect = false;
         if (item.MeasureType != MeasureType.Medicine)
             item.Dose = null;
+        item.Icon = string.IsNullOrWhiteSpace(item.Icon) ? null : item.Icon.Trim();
 
         item.Id = 0;
         item.IsActive = true;
@@ -137,8 +138,9 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
     /// <summary>
     /// Kalemi düzenler: ad, birim (yalnızca sayı) ve doz (yalnızca ilaç). Ölçüm tipi, alan ve sıklık değişmez
     /// (eski kayıtlar anlamını yitirmesin). Not kaleminin adı değişmez; aktif kalemde aynı alanda aynı ad olamaz.
+    /// Simge boş verilirse değişmez (simge seçici her zaman bir simge seçili tutar; simgeyi silmek diye bir işlem yok).
     /// </summary>
-    public async Task UpdateItemAsync(int itemId, string name, string? unit, string? dose)
+    public async Task UpdateItemAsync(int itemId, string name, string? unit, string? dose, string? icon = null)
     {
         var item = await GetItemAsync(itemId);
         name = name.Trim();
@@ -158,6 +160,8 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
             item.Unit = string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();
         if (item.MeasureType == MeasureType.Medicine)
             item.Dose = string.IsNullOrWhiteSpace(dose) ? null : dose.Trim();
+        if (!string.IsNullOrWhiteSpace(icon))
+            item.Icon = icon.Trim();
         await db.Connection.UpdateAsync(item);
     }
 

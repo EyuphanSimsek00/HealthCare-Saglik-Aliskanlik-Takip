@@ -70,6 +70,38 @@ public class DatabaseTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task Init_BuiltInsGetIcons()
+    {
+        var items = await Db.Connection.Table<TrackItem>().OrderBy(i => i.SortOrder).ToListAsync();
+        Assert.Equal(["🙂", "⚡", "🌙", "📝"], items.Select(i => i.Icon));
+    }
+
+    [Fact]
+    public async Task Init_OldItemsWithoutIcon_GetIconByNameOrMedicine()
+    {
+        // 2026-11-17 öncesi kalemlerin simgesi yoktu. Hazır adlar ve ilaçlar simge alır; bilinmeyen boş kalır (baş harf gösterilir).
+        await Db.Connection.ExecuteAsync("UPDATE TrackItem SET Icon = NULL");
+        await Db.Connection.InsertAllAsync(new[]
+        {
+            new TrackItem { Name = "Kilo", Area = Area.Health, MeasureType = MeasureType.Number },
+            new TrackItem { Name = "Kas gevşetici", Area = Area.Health, MeasureType = MeasureType.Medicine },
+            new TrackItem { Name = "Yürüyüş", Area = Area.Daily, MeasureType = MeasureType.Duration },
+            new TrackItem { Name = "Kahve", Area = Area.Daily, MeasureType = MeasureType.Number, Icon = "☕" },
+        });
+
+        var reopened = new HealthCareDatabase(DatabasePath, Clock);
+        await reopened.InitAsync();
+        var icons = (await reopened.Connection.Table<TrackItem>().ToListAsync()).ToDictionary(i => i.Name, i => i.Icon);
+        await reopened.CloseAsync();
+
+        Assert.Equal("🌙", icons["Uyku"]);
+        Assert.Equal("⚖️", icons["Kilo"]);
+        Assert.Equal("💊", icons["Kas gevşetici"]);
+        Assert.Null(icons["Yürüyüş"]);
+        Assert.Equal("☕", icons["Kahve"]); // kullanıcının seçtiği simgeye dokunulmaz
+    }
+
+    [Fact]
     public async Task Init_ReopenSameFile_DoesNotDuplicateBuiltIns()
     {
         await Db.InitAsync();

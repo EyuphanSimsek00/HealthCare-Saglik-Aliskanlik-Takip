@@ -316,6 +316,32 @@ public class TrackItemServiceTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task UpdateItem_ChangesIcon_EmptyKeepsIt()
+    {
+        var item = NewItem("Yürüyüş", type: MeasureType.Duration);
+        item.Icon = "🚶";
+        item = await _items.AddItemAsync(item);
+
+        await _items.UpdateItemAsync(item.Id, item.Name, null, null, "🏃");
+        Assert.Equal("🏃", (await _items.GetItemAsync(item.Id)).Icon);
+
+        await _items.UpdateItemAsync(item.Id, item.Name, null, null);
+        Assert.Equal("🏃", (await _items.GetItemAsync(item.Id)).Icon);
+    }
+
+    [Fact]
+    public async Task AddItem_SavesIcon_BlankBecomesNull()
+    {
+        var withIcon = NewItem("Kahve", type: MeasureType.Number);
+        withIcon.Icon = " ☕ ";
+        var blank = NewItem("Meditasyon", type: MeasureType.Duration);
+        blank.Icon = "  ";
+
+        Assert.Equal("☕", (await _items.GetItemAsync((await _items.AddItemAsync(withIcon)).Id)).Icon);
+        Assert.Null((await _items.GetItemAsync((await _items.AddItemAsync(blank)).Id)).Icon);
+    }
+
+    [Fact]
     public async Task UpdateItem_BuiltInRenameAllowed_NoteRenameThrows()
     {
         var daily = await _items.GetActiveItemsAsync(Area.Daily);

@@ -34,13 +34,24 @@ public class HealthCareDatabase
     }
 
     /// <summary>
-    /// Eski veri tabanlarını günceller. 2026-10-26: hazır Uyku kalemi Sayı (saat) iken Süre tipine geçti;
-    /// kayıtlar zaten saat cinsinden olduğu için değişmez.
+    /// Eski veri tabanlarını günceller.
+    /// 2026-10-26: hazır Uyku kalemi Sayı (saat) iken Süre tipine geçti; kayıtlar zaten saat cinsinden olduğu için değişmez.
+    /// 2026-11-17: kalem simgesi geldi. Simgesi olmayan kalemlere bir kez hazır addan (ya da ilaçsa 💊) simge yazılır;
+    /// böylece kullanıcı adı sonradan değiştirse de simge kalır. Eşleşmeyen kalem boş kalır, ekranda baş harfi görünür.
     /// </summary>
-    private Task UpgradeAsync() =>
-        Connection.ExecuteAsync(
+    private async Task UpgradeAsync()
+    {
+        await Connection.ExecuteAsync(
             "UPDATE TrackItem SET MeasureType = ?, Unit = NULL WHERE IsBuiltIn = 1 AND Name = ? AND MeasureType = ?",
             (int)MeasureType.Duration, "Uyku", (int)MeasureType.Number);
+
+        var withoutIcon = await Connection.Table<TrackItem>().Where(i => i.Icon == null).ToListAsync();
+        foreach (var item in withoutIcon)
+        {
+            if (ItemIcons.Suggest(item.Name, item.MeasureType) is { } icon)
+                await Connection.ExecuteAsync("UPDATE TrackItem SET Icon = ? WHERE Id = ?", icon, item.Id);
+        }
+    }
 
     private async Task SeedAsync()
     {
@@ -62,6 +73,7 @@ public class HealthCareDatabase
             MeasureType = type,
             Frequency = frequency,
             Unit = unit,
+            Icon = ItemIcons.ForName(name),
             IsBuiltIn = true,
             SortOrder = order,
             CreatedAt = now,

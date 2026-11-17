@@ -1,0 +1,62 @@
+using System.Globalization;
+
+namespace HealthCare.Core.Models;
+
+/// <summary>
+/// Kalem simgeleri (2026-11-17, arayüz yenileme adım C). Simge kalemin kimliğidir; değer hakkında bir şey söylemez.
+/// Hazır kalemlerin simgesi sabittir, kendi oluşturulan kalemde kullanıcı listeden seçer.
+/// </summary>
+public static class ItemIcons
+{
+    private static readonly CultureInfo Turkish = new("tr-TR");
+
+    // Hazır kalemlerin (baştan gelenler ve Kalem ekle'deki hazır kalemler) simgeleri. Ad büyük/küçük harf duyarsız eşlenir.
+    private static readonly Dictionary<string, string> ByName = new(StringComparer.Create(Turkish, ignoreCase: true))
+    {
+        ["Ruh hali"] = "🙂",
+        ["Enerji"] = "⚡",
+        ["Uyku"] = "🌙",
+        [Data.BuiltInNames.Note] = "📝",
+        ["Su"] = "💧",
+        ["Egzersiz"] = "🏃",
+        ["Kitap okuma"] = "📖",
+        ["Stres"] = "🌀",
+        ["Tansiyon"] = "❤️",
+        ["Kan şekeri"] = "🩸",
+        ["Kilo"] = "⚖️",
+        ["İlaç"] = "💊",
+        ["Nabız"] = "💓",
+        ["Baş ağrısı"] = "🤕",
+        ["Sigara"] = "🚬",
+        ["Alkol"] = "🍷",
+    };
+
+    /// <summary>İlaç kalemlerinin adı ilacın adıdır (ör. "Kas gevşetici"); adından simge bulunamayacağı için hepsi aynı simgeyi alır.</summary>
+    public const string Medicine = "💊";
+
+    /// <summary>Kalem ekle ve Kalemi düzenle'de seçilebilen simgeler: hazır kalemlerinkiler ve sık takip edilen birkaç şey.</summary>
+    public static IReadOnlyList<string> Choices { get; } =
+    [
+        "🙂", "⚡", "🌙", "📝", "💧", "🏃", "📖", "🌀",
+        "❤️", "🩸", "⚖️", "💊", "💓", "🤕", "🚬", "🍷",
+        "🍎", "☕", "🧘", "🚶", "🌡️", "🤧", "🦷", "🎯",
+    ];
+
+    /// <summary>Hazır kalem adının simgesi; hazır değilse boş.</summary>
+    public static string? ForName(string name) => ByName.GetValueOrDefault(name.Trim());
+
+    /// <summary>Simgesi kaydedilmemiş bir kalem için önerilen simge: hazır ad ya da ilaç; ikisi de değilse boş.</summary>
+    public static string? Suggest(string name, MeasureType type) =>
+        ForName(name) ?? (type == MeasureType.Medicine ? Medicine : null);
+
+    /// <summary>Ekranda gösterilecek simge. Simge yoksa adın baş harfi gösterilir; böylece her kalemin bir simgesi olur.</summary>
+    public static string Display(TrackItem item) =>
+        !string.IsNullOrWhiteSpace(item.Icon) ? item.Icon : Suggest(item.Name, item.MeasureType) ?? Initial(item.Name);
+
+    private static string Initial(string name)
+    {
+        name = name.Trim();
+        // İlk "harf" bir emoji gibi birden çok karakterden oluşabilir; yarım karakter göstermemek için metin öğesi alınır.
+        return name.Length == 0 ? "•" : StringInfo.GetNextTextElement(name).ToUpper(Turkish);
+    }
+}
