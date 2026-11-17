@@ -36,13 +36,16 @@
 
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="vm:SettingsItemViewModel">
-                    <Border Style="{StaticResource Card}">
+                    <!-- Gölgesiz kart: MAUI Android bu (sürüklenebilir) listede kartın gölgesini köşeli bir dikdörtgen olarak
+                         çiziyor, kartın arkasında açık renkli bir şerit görünüyordu (2026-11-18 telefonda görüldü). Kenar çizgisi
+                         kartları ayırmaya yetiyor. -->
+                    <Border Style="{StaticResource Card}" Shadow="{x:Null}">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                             <!-- Tutamaç yalnızca görsel ipucu: Android'de sürükleme satırın her yerinden basılı tutunca başlar. -->
                             <Label Text="⠿" FontSize="22" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
                             <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                <!-- Ana ekran kartıyla aynı başlık. -->
-                                <views:ItemTitle Icon="{Binding Icon}" Title="{Binding Name}" Subtitle="{Binding Subtitle}" Hint="{Binding Hint}" />
+                                <!-- Ana ekran kartıyla aynı başlık; "Günde bir" ipucu burada yok, ⋮ ile birlikte adı sıkıştırıyordu. -->
+                                <views:ItemTitle Icon="{Binding Icon}" Title="{Binding Name}" Subtitle="{Binding Subtitle}" />
                                 <Label Text="Not alanına bağlı olduğu için pasife çekilemez." Style="{StaticResource CardDetail}"
                                        IsVisible="{Binding ShowNoteHint}" />
                             </VerticalStackLayout>

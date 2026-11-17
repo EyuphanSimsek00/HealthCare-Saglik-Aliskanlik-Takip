@@ -180,9 +180,7 @@ public class SettingsItemViewModel(TrackItem item)
 	/// <summary>Kalemin simgesi: kayıtlı simge, yoksa adın baş harfi.</summary>
 	public string Icon => ItemIcons.Display(Item);
 
-	/// <summary>Ana ekran kartıyla aynı başlık: sağda "Günde bir", ilaçta adın altında doz.</summary>
-	public string Hint => DisplayNames.Hint(Item.Frequency);
-
+	/// <summary>Ana ekran kartıyla aynı başlık: ilaçta adın altında doz.</summary>
 	public string Subtitle => Item.MeasureType == MeasureType.Medicine ? Item.Dose ?? "" : "";
 
 	private bool IsNote => Item.IsBuiltIn && Item.Name == BuiltInNames.Note;

@@ -45,7 +45,7 @@
             </Border>
 
             <!-- Kalem kartları -->
-            <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Cards}">
+            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Cards}">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:ItemCardViewModel">
                         <Border Style="{StaticResource Card}">

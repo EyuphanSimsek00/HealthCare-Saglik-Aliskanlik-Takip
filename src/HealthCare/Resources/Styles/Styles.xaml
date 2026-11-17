@@ -428,7 +428,7 @@
     <!-- healthCare: çok hafif kabartmalı kart. Kabartma yalnızca ayrım içindir:
          zemin üstten alta hafifçe koyulaşır, kenar üst-solda ışık alır, alt-sağa yumuşak gölge düşer. -->
     <Style TargetType="Border" x:Key="Card">
-        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="Padding" Value="14,10" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 16" />
         <Setter Property="Background">
