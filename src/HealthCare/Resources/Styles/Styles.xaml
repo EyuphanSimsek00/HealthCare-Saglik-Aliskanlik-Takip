@@ -428,7 +428,7 @@
     <!-- healthCare: çok hafif kabartmalı kart. Kabartma yalnızca ayrım içindir:
          zemin üstten alta hafifçe koyulaşır, kenar üst-solda ışık alır, alt-sağa yumuşak gölge düşer. -->
     <Style TargetType="Border" x:Key="Card">
-        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="Padding" Value="14,10" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 16" />
         <Setter Property="Background">
@@ -446,6 +446,27 @@
         <Setter Property="Shadow">
             <Shadow Brush="{StaticResource CardShadow}" Offset="2,3" Radius="8" Opacity="0.10" />
         </Setter>
+    </Style>
+
+    <!-- Basılabilen çip: değer çipleri (puan, emoji, liste...), Kalem ekle'deki hazır kalemler ve simge seçici aynı görünür.
+         Seçili hâli her şablonda kendi tetikleyicisiyle verilir (AreaAccent). Renkler alan tonundan gelir. -->
+    <Style TargetType="Border" x:Key="Chip">
+        <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Stroke" Value="{DynamicResource AreaEdge}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource AreaBackground}" />
+        <!-- En küçük genişlik verilmez: eşit bölünen satırda (UniformRow) dar telefonda çipler 48'e sığmayıp üst üste biniyordu.
+             Yazılı çipler zaten daha geniş, simge seçici kendi genişliğini veriyor. -->
+        <Setter Property="HeightRequest" Value="48" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Margin" Value="0,0,8,8" />
+    </Style>
+
+    <Style TargetType="Label" x:Key="ChipLabel">
+        <Setter Property="FontFamily" Value="MontserratSemibold" />
+        <Setter Property="TextColor" Value="{DynamicResource AreaOnAccent}" />
+        <Setter Property="HorizontalOptions" Value="Center" />
+        <Setter Property="VerticalOptions" Value="Center" />
     </Style>
 
     <!-- Kart başlığı ve altındaki gri bilgi satırı -->

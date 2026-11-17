@@ -68,22 +68,14 @@ public partial class ItemCardViewModel : ObservableObject
 
 	public string Name => Item.Name;
 
-	/// <summary>Kalemin simgesi; kayıtlı değilse hazır addan ya da adın baş harfinden.</summary>
+	/// <summary>Kalemin simgesi: kayıtlı simge, yoksa adın baş harfi.</summary>
 	public string Icon => ItemIcons.Display(Item);
 
-	public string Details
-	{
-		get
-		{
-			var details = $"{DisplayNames.Of(Item.MeasureType)} · {DisplayNames.Of(Item.Frequency)}";
-			if (!string.IsNullOrEmpty(Item.Unit))
-				details += $" · {Item.Unit}";
-			// İlacın adı kartın başlığı; doz ayrıntıda görünsün ki hangi ilaç olduğu tek bakışta anlaşılsın.
-			if (Item.MeasureType == MeasureType.Medicine && !string.IsNullOrWhiteSpace(Item.Dose))
-				details += $" · {Item.Dose}";
-			return details;
-		}
-	}
+	/// <summary>Kart başında sağdaki kısa ipucu: yalnızca "Günde bir" (ölçüm tipi ve birim kartta yazılmaz).</summary>
+	public string Hint => DisplayNames.Hint(Item.Frequency);
+
+	/// <summary>İlacın adı kartın başlığı; doz adın altında görünsün ki hangi ilaç olduğu tek bakışta anlaşılsın.</summary>
+	public string Subtitle => DisplayNames.CardSubtitle(Item);
 
 	/// <summary>Bugünkü kayıtların değeri ve saati; yalnızca ana ekranda ve kayıt varsa görünür.</summary>
 	public string TodayLine => _editing ? "" : EntryText.TodayLine(Item, _todayEntries, _listOptions);

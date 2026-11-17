@@ -14,10 +14,7 @@
     <ContentPage.Resources>
         <!-- Hazır sağlık kalemi çipi; ana ekrandaki değer çipiyle aynı görünüm. Eklenmiş olan soluk ve seçilemez. -->
         <DataTemplate x:Key="ReadyChip" x:DataType="vm:ReadyChoice">
-            <Border StrokeShape="RoundRectangle 14" StrokeThickness="1"
-                    Stroke="{DynamicResource AreaEdge}" BackgroundColor="{DynamicResource AreaBackground}"
-                    MinimumWidthRequest="48" HeightRequest="48" Padding="14,0" Margin="0,0,8,8"
-                    Opacity="{Binding ChipOpacity}">
+            <Border Style="{StaticResource Chip}" Padding="14,0" Opacity="{Binding ChipOpacity}">
                 <Border.Triggers>
                     <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
                         <Setter Property="BackgroundColor" Value="{DynamicResource AreaAccent}" />
@@ -25,10 +22,9 @@
                     </DataTrigger>
                 </Border.Triggers>
                 <Border.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding TapCommand}" />
+                    <TapGestureRecognizer Command="{Binding TapCommand}" Tapped="OnChipTapped" />
                 </Border.GestureRecognizers>
-                <Label Text="{Binding Label}" FontSize="15" FontFamily="MontserratSemibold"
-                       TextColor="{DynamicResource AreaOnAccent}" HorizontalOptions="Center" VerticalOptions="Center" />
+                <Label Text="{Binding Label}" FontSize="15" Style="{StaticResource ChipLabel}" />
             </Border>
         </DataTemplate>
     </ContentPage.Resources>

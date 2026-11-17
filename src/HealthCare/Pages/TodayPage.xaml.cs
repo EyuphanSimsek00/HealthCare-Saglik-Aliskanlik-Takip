@@ -11,6 +11,24 @@ public partial class TodayPage : ContentPage
 		InitializeComponent();
 		BindingContext = _viewModel = viewModel;
 		_viewModel.ScrollToTopRequested += () => _ = Scroller.ScrollToAsync(0, 0, animated: true);
+		_viewModel.SavedNotice += message => _ = ShowNoticeAsync(message);
+	}
+
+	// Üst üste iki kayıtta önceki bildirimin solması yenisini erken kapatmasın diye her gösterim kendi numarasını taşır.
+	private int _noticeVersion;
+
+	private async Task ShowNoticeAsync(string message)
+	{
+		var version = ++_noticeVersion;
+		NoticeText.Text = message;
+		Notice.IsVisible = true;
+		await Notice.FadeToAsync(1, 150);
+		await Task.Delay(1800);
+		if (version != _noticeVersion)
+			return;
+		await Notice.FadeToAsync(0, 250);
+		if (version == _noticeVersion)
+			Notice.IsVisible = false;
 	}
 
 	protected override async void OnAppearing()

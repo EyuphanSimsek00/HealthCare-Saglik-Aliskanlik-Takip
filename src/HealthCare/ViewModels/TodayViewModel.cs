@@ -41,7 +41,11 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 
 	/// <summary>Sağlık alanı kalem eklenene kadar boştur; o zaman kısa bir açıklama gösterilir.</summary>
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(ShowAddLink))]
 	public partial bool ShowEmptyHealth { get; set; }
+
+	/// <summary>Kartların altındaki "+ Kalem ekle"; boş durum kartının kendi düğmesi varken gizlenir.</summary>
+	public bool ShowAddLink => !ShowEmptyHealth;
 
 	[RelayCommand]
 	private void SelectArea(Area area)
@@ -99,6 +103,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 				if (item.IsBuiltIn && item.Name == BuiltInNames.Note)
 				{
 					_noteItem = item;
+					NoteIcon = ItemIcons.Display(item);
 					NoteSummary = NoteSummaryText(todayEntries[item.Id].ToList());
 					continue;
 				}
@@ -154,7 +159,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 			return;
 		}
 
-		await AfterSaveAsync();
+		await AfterSaveAsync($"{card.Name} kaydedildi");
 	}
 
 	private async Task SaveCardAsync(ItemCardViewModel card)
@@ -208,7 +213,8 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	{
 		if (await ReloadIfStaleAsync())
 			return;
-		foreach (var card in Cards.Where(c => c.HasChange).ToList())
+		var toSave = Cards.Where(c => c.HasChange).ToList();
+		foreach (var card in toSave)
 		{
 			try
 			{
@@ -228,17 +234,22 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 			}
 		}
 
-		await AfterSaveAsync();
+		await AfterSaveAsync(toSave.Count == 1 ? $"{toSave[0].Name} kaydedildi" : $"{toSave.Count} kalem kaydedildi");
 	}
+
+	/// <summary>Kayıttan sonra altta kısa süre görünen bildirim ("Kaydedildi" şeridi); sayfa gösterir.</summary>
+	public event Action<string>? SavedNotice;
 
 	/// <summary>
 	/// Kayıttan sonra sayfa yeniden yüklenmez (kartlar yerinde güncellenir), böylece ekran olduğu yerde kalır;
-	/// ayar açıksa en üste dönülür.
+	/// ayar açıksa en üste dönülür. Kaydın alındığı altta kısa bir bildirimle söylenir.
 	/// </summary>
-	private async Task AfterSaveAsync()
+	private async Task AfterSaveAsync(string notice)
 	{
 		RefreshHasChanges();
 		await RefreshFlowSummaryAsync(await entries.GetEntriesForDateAsync(DateTime.Now.Date));
+		// Bildirim ekran güncellendikten sonra: arada bir hata olursa "kaydedildi" denip ekran yarım kalmasın.
+		SavedNotice?.Invoke(notice);
 		if (settings.ScrollToTopAfterSave)
 			ScrollToTopRequested?.Invoke();
 	}
@@ -249,6 +260,10 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	public int NoteMaxLength => 1000;
 
 	private TrackItem? _noteItem;
+
+	/// <summary>Not kartının başlığındaki simge (Not kaleminin simgesi; düzenlenirse o görünür).</summary>
+	[ObservableProperty]
+	public partial string NoteIcon { get; set; } = "📝";
 
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(HasNote), nameof(ShowNoteSave))]
@@ -291,5 +306,6 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		var todayList = await entries.GetEntriesForDateAsync(DateTime.Now.Date);
 		NoteSummary = NoteSummaryText(todayList.Where(e => e.TrackItemId == _noteItem.Id).ToList());
 		await RefreshFlowSummaryAsync(todayList);
+		SavedNotice?.Invoke("Not kaydedildi");
 	}
 }

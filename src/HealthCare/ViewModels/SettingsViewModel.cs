@@ -49,6 +49,13 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 		return LoadAsync();
 	}
 
+	/// <summary>
+	/// Boş alan kartındaki "+ Kalem ekle": Kalem ekle seçili alanla açılır. Kart pratikte yalnızca Sağlık'ta görünür:
+	/// Günlük'te pasife çekilemeyen Not kalemi hep vardır.
+	/// </summary>
+	[RelayCommand]
+	private Task AddItemAsync() => Shell.Current.GoToAsync($"{nameof(AddItemPage)}?area={SelectedArea}");
+
 	[RelayCommand]
 	private async Task SelectAreaAsync(Area area)
 	{
@@ -177,10 +184,11 @@ public class SettingsItemViewModel(TrackItem item)
 
 	public string Name => Item.Name;
 
-	/// <summary>Kalemin simgesi; kayıtlı değilse hazır addan ya da adın baş harfinden.</summary>
+	/// <summary>Kalemin simgesi: kayıtlı simge, yoksa adın baş harfi.</summary>
 	public string Icon => ItemIcons.Display(Item);
 
-	public string Details => $"{DisplayNames.Of(Item.MeasureType)} · {DisplayNames.Of(Item.Frequency)}";
+	/// <summary>Ayarlar satırının alt yazısı: ölçüm tipi, sıklık ve ilaçta doz (bkz. DisplayNames.SettingsSubtitle).</summary>
+	public string Subtitle => DisplayNames.SettingsSubtitle(Item);
 
 	private bool IsNote => Item.IsBuiltIn && Item.Name == BuiltInNames.Note;
 

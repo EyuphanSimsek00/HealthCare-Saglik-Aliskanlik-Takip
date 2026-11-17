@@ -1,5 +1,4 @@
 using HealthCare.Core.Models;
-using Microsoft.Maui.Controls.Shapes;
 
 namespace HealthCare.Views;
 
@@ -20,13 +19,12 @@ public class IconPicker : ContentView
 		var wrap = new WrapLayout();
 		foreach (var icon in ItemIcons.Choices)
 		{
+			// Görünüm ortak Chip stilinden (değer çipleri ve hazır kalem çipleriyle aynı); burada yalnızca kare genişlik.
 			var chip = new Border
 			{
-				StrokeShape = new RoundRectangle { CornerRadius = 14 },
-				StrokeThickness = 1,
+				Style = (Style)Application.Current!.Resources["Chip"],
 				WidthRequest = 48,
-				HeightRequest = 48,
-				Margin = new Thickness(0, 0, 8, 8),
+				Padding = new Thickness(0),
 				Content = new Label
 				{
 					Text = icon,
@@ -37,7 +35,13 @@ public class IconPicker : ContentView
 			};
 			var tap = new TapGestureRecognizer();
 			// Seçili olana yeniden dokunmak seçimi kaldırır: yanlışlıkla seçilen simgeden baş harfe dönebilmek için.
-			tap.Tapped += (_, _) => SelectedIcon = SelectedIcon == icon ? null : icon;
+			tap.Tapped += (_, _) =>
+			{
+				SelectedIcon = SelectedIcon == icon ? null : icon;
+				// Seçilen çip değer çipleri gibi kısaca büyüyüp döner (modern ek 3).
+				if (SelectedIcon == icon)
+					_ = Pop.RunAsync(chip);
+			};
 			SemanticProperties.SetHint(chip, "Seçmek ya da seçimi kaldırmak için dokun");
 			chip.GestureRecognizers.Add(tap);
 

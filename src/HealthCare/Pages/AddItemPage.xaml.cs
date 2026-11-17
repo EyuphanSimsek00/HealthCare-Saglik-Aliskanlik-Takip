@@ -13,6 +13,13 @@ public partial class AddItemPage : ContentPage, IQueryAttributable
 		BindingContext = _viewModel = viewModel;
 	}
 
+	// Seçilebilen hazır kalem çipine dokununca kısa animasyon; "(eklendi)" çipi seçilemediği için zıplamaz.
+	private void OnChipTapped(object? sender, TappedEventArgs e)
+	{
+		if (sender is VisualElement { BindingContext: ReadyChoice { IsAvailable: true } } chip)
+			_ = HealthCare.Views.Pop.RunAsync(chip);
+	}
+
 	/// <summary>Ana ekran hangi alandaysa sayfa o alan seçili açılır (?area=Health).</summary>
 	public void ApplyQueryAttributes(IDictionary<string, object> query)
 	{
