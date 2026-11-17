@@ -15,6 +15,9 @@ public partial class SettingsPage : TopLevelPage
 	protected override async void OnAppearing()
 	{
 		base.OnAppearing();
-		await _viewModel.LoadAsync();
+		await _viewModel.AppearAsync();
 	}
+
+	// Sürükleme ObservableCollection'ın sırasını zaten değiştirdi; burada yalnızca o sıra veri tabanına yazılır.
+	private async void OnReorderCompleted(object? sender, EventArgs e) => await _viewModel.SaveOrderAsync();
 }

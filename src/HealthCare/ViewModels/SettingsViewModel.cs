@@ -10,7 +10,7 @@ using HealthCare.Services;
 namespace HealthCare.ViewModels;
 
 /// <summary>
-/// Ayarlar, kalemler: alan başına aktif ve pasif kalemler; pasife çekme (Not hariç) ve yeniden aktif etme.
+/// Ayarlar, kalemler: seçili alanın aktif kalemleri (basılı tutup sürükleyerek sıralanır) ve pasif kalemleri.
 /// Kalemler silinmez; pasif kalemin eski kayıtları geçmişte kalır.
 /// </summary>
 public partial class SettingsViewModel(HealthCareDatabase database, TrackItemService items, AppSettings settings) : ObservableObject
@@ -28,26 +28,121 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 		}
 	}
 
-	public ObservableCollection<SettingsAreaViewModel> Areas { get; } = [];
+	// --- Alan seçimi ---
+
+	// Ayarlar ana ekranda en son bakılan alanla açılır; burada alan değiştirmek ana ekranın alanını değiştirmez.
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(IsDaily), nameof(IsHealth))]
+	public partial Area SelectedArea { get; set; } = settings.LastArea;
+
+	// Sayfa bir kez oluşup açık kalıyor. Ana ekranda alan değiştiyse Ayarlar ona uyar; değişmediyse (ör. Düzenle'den dönüş)
+	// kullanıcının burada seçtiği alan korunur.
+	private Area _homeAreaAtLastOpen = settings.LastArea;
+
+	/// <summary>Sayfa her göründüğünde: ana ekranın alanı değiştiyse onu seç, sonra listeyi yükle.</summary>
+	public Task AppearAsync()
+	{
+		if (settings.LastArea != _homeAreaAtLastOpen)
+		{
+			_homeAreaAtLastOpen = settings.LastArea;
+			SelectedArea = settings.LastArea;
+		}
+		return LoadAsync();
+	}
+
+	public bool IsDaily => SelectedArea == Area.Daily;
+
+	public bool IsHealth => SelectedArea == Area.Health;
+
+	[RelayCommand]
+	private async Task SelectAreaAsync(Area area)
+	{
+		if (area == SelectedArea)
+			return;
+		SelectedArea = area;
+		await LoadAsync();
+	}
+
+	// --- Kalemler ---
+
+	/// <summary>Sürüklenen liste. Sürükleme bu koleksiyonun sırasını değiştirir, sonra <see cref="SaveOrderAsync"/> kaydeder.</summary>
+	public ObservableCollection<SettingsItemViewModel> ActiveItems { get; } = [];
+
+	public ObservableCollection<SettingsItemViewModel> InactiveItems { get; } = [];
+
+	[ObservableProperty]
+	public partial string ActiveHeader { get; set; } = "";
+
+	[ObservableProperty]
+	public partial bool HasInactive { get; set; }
+
+	[ObservableProperty]
+	public partial bool HasActive { get; set; }
+
+	[ObservableProperty]
+	public partial bool IsEmpty { get; set; }
+
+	// Yüklemeler üst üste binebilir (sayfa açılırken alan değiştirmek gibi); yalnızca en son başlayanın sonucu listeye yazılır,
+	// yoksa Sağlık seçiliyken Günlük kalemleri görünebilir.
+	private int _loadVersion;
 
 	public async Task LoadAsync()
 	{
+		var version = ++_loadVersion;
 		await database.InitAsync();
-		Areas.Clear();
-		foreach (var area in Enum.GetValues<Area>())
+		var all = await items.GetAllItemsAsync(SelectedArea);
+		if (version != _loadVersion)
+			return;
+		var active = all.Where(i => i.IsActive).ToList();
+
+		ActiveItems.Clear();
+		foreach (var item in active)
+			ActiveItems.Add(new SettingsItemViewModel(item));
+		InactiveItems.Clear();
+		foreach (var item in all.Where(i => !i.IsActive))
+			InactiveItems.Add(new SettingsItemViewModel(item));
+
+		ActiveHeader = $"Ana ekrandaki kalemler ({active.Count}/{TrackItemService.MaxActiveItemsPerArea})";
+		HasActive = active.Count > 0;
+		HasInactive = InactiveItems.Count > 0;
+		IsEmpty = all.Count == 0;
+	}
+
+	/// <summary>
+	/// Sürükleme bitince listenin yeni sırası kaydedilir. Başarılıysa liste yeniden kurulmaz: sıra ekranda zaten doğru ve
+	/// sürükleme animasyonu bitmeden listeyi boşaltmak satırların zıplamasına yol açabilir.
+	/// Olay işleyicisi async void olduğu için her hata burada yakalanır; yoksa uygulama kapanır.
+	/// </summary>
+	public async Task SaveOrderAsync()
+	{
+		try
 		{
-			var all = await items.GetAllItemsAsync(area);
-			var activeCount = all.Count(i => i.IsActive);
-			var header = $"{DisplayNames.Of(area)} ({activeCount}/{TrackItemService.MaxActiveItemsPerArea})";
-			Areas.Add(new SettingsAreaViewModel(header, all.Select(i => new SettingsItemViewModel(i)
-			{
-				CanMoveUp = i.IsActive && all.FindIndex(x => x.Id == i.Id) > 0,
-				CanMoveDown = i.IsActive && all.FindIndex(x => x.Id == i.Id) < activeCount - 1,
-			}).ToList()));
+			await items.ReorderItemsAsync(SelectedArea, ActiveItems.Select(r => r.Item.Id).ToList());
+		}
+		catch (Exception ex)
+		{
+			var message = ex is RuleViolationException ? ex.Message : "Sıra kaydedilirken bir sorun oluştu.";
+			await Shell.Current.DisplayAlertAsync("Sıra kaydedilemedi", message, "Tamam");
+			await LoadAsync();
 		}
 	}
 
+	/// <summary>Satırdaki ⋮: Düzenle ve (Not hariç) Pasife çek. İki ayrı düğme satırı kalabalıklaştırıyordu.</summary>
 	[RelayCommand]
+	private async Task ShowActionsAsync(SettingsItemViewModel row)
+	{
+		const string edit = "Düzenle";
+		const string deactivate = "Pasife çek";
+		var choice = row.CanDeactivate
+			? await Shell.Current.DisplayActionSheetAsync(row.Name, "Vazgeç", null, edit, deactivate)
+			: await Shell.Current.DisplayActionSheetAsync(row.Name, "Vazgeç", null, edit);
+
+		if (choice == edit)
+			await EditAsync(row);
+		else if (choice == deactivate)
+			await DeactivateAsync(row);
+	}
+
 	private async Task DeactivateAsync(SettingsItemViewModel row)
 	{
 		var confirmed = await Shell.Current.DisplayAlertAsync(
@@ -59,15 +154,8 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 		await RunAsync(() => items.DeactivateItemAsync(row.Item.Id), "Pasife çekilemedi");
 	}
 
-	[RelayCommand]
 	private Task EditAsync(SettingsItemViewModel row) =>
 		Shell.Current.GoToAsync($"{nameof(EditItemPage)}?id={row.Item.Id}");
-
-	[RelayCommand]
-	private Task MoveUpAsync(SettingsItemViewModel row) => RunAsync(() => items.MoveItemAsync(row.Item.Id, up: true), "Taşınamadı");
-
-	[RelayCommand]
-	private Task MoveDownAsync(SettingsItemViewModel row) => RunAsync(() => items.MoveItemAsync(row.Item.Id, up: false), "Taşınamadı");
 
 	[RelayCommand]
 	private Task ReactivateAsync(SettingsItemViewModel row) =>
@@ -87,12 +175,6 @@ public partial class SettingsViewModel(HealthCareDatabase database, TrackItemSer
 	}
 }
 
-/// <summary>Ayarlar'da bir alan: başlık ("Günlük (6/7)") ve kalemleri.</summary>
-public record SettingsAreaViewModel(string Header, IReadOnlyList<SettingsItemViewModel> Items)
-{
-	public bool IsEmpty => Items.Count == 0;
-}
-
 /// <summary>Ayarlar'da bir kalem satırı.</summary>
 public class SettingsItemViewModel(TrackItem item)
 {
@@ -100,22 +182,11 @@ public class SettingsItemViewModel(TrackItem item)
 
 	public string Name => Item.Name;
 
-	public string Details => Item.IsActive
-		? $"{DisplayNames.Of(Item.MeasureType)} · {DisplayNames.Of(Item.Frequency)}"
-		: $"{DisplayNames.Of(Item.MeasureType)} · {DisplayNames.Of(Item.Frequency)} · pasif";
+	public string Details => $"{DisplayNames.Of(Item.MeasureType)} · {DisplayNames.Of(Item.Frequency)}";
 
 	private bool IsNote => Item.IsBuiltIn && Item.Name == BuiltInNames.Note;
 
 	public bool CanDeactivate => Item.IsActive && !IsNote;
-
-	public bool CanReactivate => !Item.IsActive;
-
-	/// <summary>Ana ekrandaki sırayı değiştiren oklar (yalnızca aktif kalemlerde; uçlarda pasif).</summary>
-	public bool CanMoveUp { get; init; }
-
-	public bool CanMoveDown { get; init; }
-
-	public bool ShowMoveButtons => Item.IsActive;
 
 	/// <summary>Not kalemi pasife çekilemez; satırda kısa bir açıklama görünür.</summary>
 	public bool ShowNoteHint => IsNote;

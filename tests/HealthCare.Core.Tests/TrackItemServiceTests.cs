@@ -99,18 +99,41 @@ public class TrackItemServiceTests : DatabaseTestBase
     }
 
     [Fact]
-    public async Task MoveItem_UpAndDown_EdgesIgnored()
+    public async Task ReorderItems_SavesGivenOrder()
     {
         var daily = await _items.GetActiveItemsAsync(Area.Daily);
-        var sleep = daily.Single(i => i.Name == "Uyku");
-        var mood = daily.Single(i => i.Name == "Ruh hali");
+        var order = daily.Select(i => i.Id).Reverse().ToList();
 
-        await _items.MoveItemAsync(sleep.Id, up: true);
-        await _items.MoveItemAsync(mood.Id, up: true); // zaten en üstte
-        Assert.Equal(["Ruh hali", "Uyku", "Enerji", "Not"], (await _items.GetActiveItemsAsync(Area.Daily)).Select(i => i.Name));
+        await _items.ReorderItemsAsync(Area.Daily, order);
 
-        await _items.MoveItemAsync(mood.Id, up: false);
-        Assert.Equal(["Uyku", "Ruh hali", "Enerji", "Not"], (await _items.GetActiveItemsAsync(Area.Daily)).Select(i => i.Name));
+        Assert.Equal(["Not", "Uyku", "Enerji", "Ruh hali"], (await _items.GetActiveItemsAsync(Area.Daily)).Select(i => i.Name));
+    }
+
+    [Fact]
+    public async Task ReorderItems_InactiveItemIgnored_ReactivatedGoesToEnd()
+    {
+        var daily = await _items.GetActiveItemsAsync(Area.Daily);
+        var energy = daily.Single(i => i.Name == "Enerji");
+        await _items.DeactivateItemAsync(energy.Id);
+
+        var rest = (await _items.GetActiveItemsAsync(Area.Daily)).Select(i => i.Id).Reverse().ToList();
+        await _items.ReorderItemsAsync(Area.Daily, rest);
+        await _items.ReactivateItemAsync(energy.Id);
+
+        Assert.Equal(["Not", "Uyku", "Ruh hali", "Enerji"], (await _items.GetActiveItemsAsync(Area.Daily)).Select(i => i.Name));
+    }
+
+    [Fact]
+    public async Task ReorderItems_ListDoesNotMatch_ThrowsAndKeepsOrder()
+    {
+        var daily = await _items.GetActiveItemsAsync(Area.Daily);
+        var ids = daily.Select(i => i.Id).ToList();
+
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.ReorderItemsAsync(Area.Daily, ids.Skip(1).ToList()));
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.ReorderItemsAsync(Area.Daily, [ids[0], ids[0], ids[1], ids[2]]));
+        await Assert.ThrowsAsync<RuleViolationException>(() => _items.ReorderItemsAsync(Area.Daily, [.. ids.Skip(1), 9999]));
+
+        Assert.Equal(daily.Select(i => i.Name), (await _items.GetActiveItemsAsync(Area.Daily)).Select(i => i.Name));
     }
 
     [Fact]
