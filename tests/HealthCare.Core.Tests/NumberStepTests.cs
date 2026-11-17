@@ -21,11 +21,33 @@ public class NumberStepTests
         Assert.Equal(expected, NumberStep.Apply(text, -1));
 
     [Fact]
-    public void Apply_EmptyBox_PlusWritesOne_MinusDoesNothing()
+    public void Apply_EmptyBox_PlusWritesOne_MinusWritesZero()
     {
         Assert.Equal("1", NumberStep.Apply("", 1));
-        Assert.Equal("", NumberStep.Apply("", -1));
+        Assert.Equal("0", NumberStep.Apply("", -1));
         Assert.Equal("1", NumberStep.Apply(null, 1));
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("1,0")]
+    [InlineData(" 1 ")]
+    public void Apply_MinusAtOne_EmptiesBox(string text) =>
+        Assert.Equal("", NumberStep.Apply(text, -1));
+
+    [Fact]
+    public void Apply_PlusThenMinus_FromEmpty_GivesEmptyBoxBack()
+    {
+        // Yanlışlıkla basılan + tek − ile tam geri alınmalı; kutu boş kalınca Kaydet de kaybolur.
+        var afterPlus = NumberStep.Apply("", 1);
+        Assert.Equal("", NumberStep.Apply(afterPlus, -1));
+    }
+
+    [Fact]
+    public void Apply_ZeroStaysZero_AndCountsUp()
+    {
+        Assert.Equal("0", NumberStep.Apply("0", -1));
+        Assert.Equal("1", NumberStep.Apply("0", 1));
     }
 
     [Fact]

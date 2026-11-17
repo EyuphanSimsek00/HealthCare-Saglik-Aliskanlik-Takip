@@ -15,7 +15,9 @@ public static class NumberStep
 	/// <summary>
 	/// Değeri 1 artırır ya da azaltır; ondalıklı değerde kesir korunur (72,5 → 73,5), çünkü kullanıcı çoğunlukla aynı
 	/// ölçümü bir birim oynatmak istiyor. Sayı kalemi eksi değer almadığı için 0'ın altına inilmez.
-	/// Boş kutuda + 1 yazar, − bir şey yapmaz. Okunamayan yazıya dokunulmaz; kullanıcının yazdığı bir şey sessizce silinmesin.
+	/// Boş kutuda + 1, − 0 yazar; 1'de − kutuyu boşaltır. Böylece yanlışlıkla basılan + tek − ile tam geri alınır
+	/// (kutu boşalınca Kaydet de kaybolur; 0 yazsaydı değer girilmiş sayılırdı) ve 0 elle yazmadan girilebilir
+	/// (kullanıcı kararı, 2026-11-18). Okunamayan yazıya dokunulmaz; kullanıcının yazdığı bir şey sessizce silinmesin.
 	/// Sonuç kutunun alabileceğinden uzunsa da dokunulmaz: kutu fazlasını kırpıp değeri on kat küçültürdü.
 	/// Ayırıcı olarak kullanıcı nokta yazdıysa nokta, yoksa virgül kullanılır.
 	/// </summary>
@@ -24,7 +26,7 @@ public static class NumberStep
 		var original = text ?? "";
 		var trimmed = original.Trim();
 		if (trimmed.Length == 0)
-			return delta > 0 ? delta.ToString(CultureInfo.InvariantCulture) : "";
+			return delta > 0 ? delta.ToString(CultureInfo.InvariantCulture) : "0";
 
 		if (!TryParse(trimmed, out _))
 			return original;
@@ -39,6 +41,9 @@ public static class NumberStep
 		{
 			return original;
 		}
+
+		if (delta < 0 && value == 1)
+			return "";
 
 		var formatted = Math.Max(0, value + delta).ToString(CultureInfo.InvariantCulture);
 		if (!trimmed.Contains('.'))
