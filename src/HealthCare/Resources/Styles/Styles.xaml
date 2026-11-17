@@ -448,6 +448,26 @@
         </Setter>
     </Style>
 
+    <!-- Basılabilen çip: değer çipleri (puan, emoji, liste...), Kalem ekle'deki hazır kalemler ve simge seçici aynı görünür.
+         Seçili hâli her şablonda kendi tetikleyicisiyle verilir (AreaAccent). Renkler alan tonundan gelir. -->
+    <Style TargetType="Border" x:Key="Chip">
+        <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Stroke" Value="{DynamicResource AreaEdge}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource AreaBackground}" />
+        <Setter Property="MinimumWidthRequest" Value="48" />
+        <Setter Property="HeightRequest" Value="48" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Margin" Value="0,0,8,8" />
+    </Style>
+
+    <Style TargetType="Label" x:Key="ChipLabel">
+        <Setter Property="FontFamily" Value="MontserratSemibold" />
+        <Setter Property="TextColor" Value="{DynamicResource AreaOnAccent}" />
+        <Setter Property="HorizontalOptions" Value="Center" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
     <!-- Kart başlığı ve altındaki gri bilgi satırı -->
     <Style TargetType="Label" x:Key="CardTitle">
         <Setter Property="FontFamily" Value="MontserratSemibold" />

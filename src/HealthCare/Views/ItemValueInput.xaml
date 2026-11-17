@@ -10,30 +10,30 @@
     <ContentView.Resources>
         <!-- Basılabilen değer çipi (emoji, puan, var/yok, liste seçeneği, periyot). Seçili rengi her değerde aynıdır. -->
         <DataTemplate x:Key="ValueChip" x:DataType="vm:ValueOption">
-            <Border StrokeShape="RoundRectangle 14" StrokeThickness="1"
-                    Stroke="{DynamicResource AreaEdge}" BackgroundColor="{DynamicResource AreaBackground}"
-                    MinimumWidthRequest="48" HeightRequest="48" Padding="12,0" Margin="0,0,8,8">
+            <Border Style="{StaticResource Chip}">
                 <Border.Triggers>
                     <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
                         <Setter Property="BackgroundColor" Value="{DynamicResource AreaAccent}" />
                         <Setter Property="Stroke" Value="{DynamicResource AreaAccent}" />
+                        <DataTrigger.EnterActions>
+                            <views:PopAction />
+                        </DataTrigger.EnterActions>
                     </DataTrigger>
                 </Border.Triggers>
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding TapCommand}" />
                 </Border.GestureRecognizers>
-                <Label Text="{Binding Label}" FontSize="{Binding FontSize}" FontFamily="MontserratSemibold"
-                       TextColor="{DynamicResource AreaOnAccent}"
-                       HorizontalOptions="Center" VerticalOptions="Center" />
+                <Label Text="{Binding Label}" FontSize="{Binding FontSize}" Style="{StaticResource ChipLabel}" />
             </Border>
         </DataTemplate>
     </ContentView.Resources>
 
     <VerticalStackLayout Spacing="2">
-        <!-- Periyotlu kalem: sabah/öğle/akşam (saate göre önerilir) -->
-        <HorizontalStackLayout Margin="0,10,0,0" IsVisible="{Binding ShowPeriods}"
-                               BindableLayout.ItemsSource="{Binding Periods}"
-                               BindableLayout.ItemTemplate="{StaticResource ValueChip}" />
+        <!-- Periyotlu kalem: sabah/öğle/akşam (saate göre önerilir). Eşit sütunlar kartı doldurur; sağdaki -8, son çipin
+             boşluğunu dengeler (bkz. UniformRow). -->
+        <views:UniformRow Margin="0,10,-8,0" IsVisible="{Binding ShowPeriods}"
+                          BindableLayout.ItemsSource="{Binding Periods}"
+                          BindableLayout.ItemTemplate="{StaticResource ValueChip}" />
 
         <!-- Ana ekranda günde bir kalemin bugünkü kaydı varken giriş kapalı durur; değer "Bugün" satırında görünür,
              "Değiştir" girişi açar. Böylece kayıt yanlışlıkla güncellenmez ve bütün günde bir kalemler Uyku gibi davranır. -->
@@ -43,10 +43,10 @@
         </Grid>
 
         <VerticalStackLayout Spacing="2" IsVisible="{Binding ShowInput}">
-        <!-- Emoji, puan, var/yok -->
-        <HorizontalStackLayout Margin="0,10,0,0" IsVisible="{Binding ShowOptions}"
-                               BindableLayout.ItemsSource="{Binding Options}"
-                               BindableLayout.ItemTemplate="{StaticResource ValueChip}" />
+        <!-- Emoji, puan, var/yok, ilaç: eşit sütunlarla kartın genişliğini doldurur -->
+        <views:UniformRow Margin="0,10,-8,0" IsVisible="{Binding ShowOptions}"
+                          BindableLayout.ItemsSource="{Binding Options}"
+                          BindableLayout.ItemTemplate="{StaticResource ValueChip}" />
 
         <!-- Liste: uzun seçenekler alt satıra geçer -->
         <views:WrapLayout Margin="0,10,0,0" IsVisible="{Binding ShowListOptions}"
