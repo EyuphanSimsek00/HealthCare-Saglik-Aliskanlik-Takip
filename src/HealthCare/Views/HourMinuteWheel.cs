@@ -76,7 +76,8 @@ public class HourMinuteWheel : ContentView
 		{
 			Spacing = 6,
 			IsVisible = false,
-			Children = { _hourEntry, new Label { Text = ":", FontSize = 22, VerticalOptions = LayoutOptions.Center }, _minuteEntry },
+			// Kutular diğer giriş kutuları gibi InputField çerçevesinde; Android'in alt çizgisi kaldırıldı (MauiProgram).
+			Children = { InputBox(_hourEntry), new Label { Text = ":", FontSize = 22, VerticalOptions = LayoutOptions.Center }, InputBox(_minuteEntry) },
 		};
 
 		_toggle = new Button
@@ -217,5 +218,8 @@ public class HourMinuteWheel : ContentView
 		new() { FontSize = 15, VerticalOptions = LayoutOptions.Center, TextColor = (Color)Application.Current!.Resources["TextSecondary"] };
 
 	private static Entry NumberEntry() =>
-		new() { Keyboard = Keyboard.Numeric, MaxLength = 2, WidthRequest = 64, FontSize = 22, HorizontalTextAlignment = TextAlignment.Center };
+		new() { Keyboard = Keyboard.Numeric, MaxLength = 2, WidthRequest = 56, FontSize = 22, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center };
+
+	private static Border InputBox(Entry entry) =>
+		new() { Style = (Style)Application.Current!.Resources["InputField"], Padding = new Thickness(4, 0), Content = entry };
 }

@@ -176,6 +176,12 @@ public partial class ItemCardViewModel : ObservableObject
 
 	partial void OnNumberTextChanged(string value) => _changed();
 
+	[RelayCommand]
+	private void IncreaseNumber() => NumberText = NumberStep.Apply(NumberText, 1);
+
+	[RelayCommand]
+	private void DecreaseNumber() => NumberText = NumberStep.Apply(NumberText, -1);
+
 	partial void OnTextValueChanged(string value) => _changed();
 
 	// --- Süre (saat + dakika tekerleği) ---

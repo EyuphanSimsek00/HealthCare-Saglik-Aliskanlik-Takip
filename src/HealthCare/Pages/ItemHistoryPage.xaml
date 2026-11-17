@@ -13,7 +13,12 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="2">
                     <Label Text="Kalem" FontAttributes="Bold" />
-                    <Picker ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" Title="Kalem seçin" />
+                    <Border Style="{StaticResource InputField}" Margin="0,4,0,0">
+                        <Grid>
+                            <Picker ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" Title="Kalem seçin" VerticalOptions="Center" />
+                            <Label Text="▾" Style="{StaticResource PickerArrow}" />
+                        </Grid>
+                    </Border>
                 </VerticalStackLayout>
             </Border>
 

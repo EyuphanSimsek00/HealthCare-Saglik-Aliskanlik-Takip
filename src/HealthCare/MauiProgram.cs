@@ -40,6 +40,18 @@ public static class MauiProgram
 				handler.PlatformView.KeyListener = Android.Text.Method.DigitsKeyListener.GetInstance("0123456789.,");
 				handler.PlatformView.SetRawInputType(Android.Text.InputTypes.ClassNumber | Android.Text.InputTypes.NumberFlagDecimal);
 			});
+
+		// Android'in giriş kutularının altındaki çizgiyi kaldırıyorum: kutular artık InputField çerçevesi içinde duruyor,
+		// çizgi çerçevenin içinde ikinci bir kenar gibi görünüyordu. Çizgi, kutunun arka plan resminin rengi; rengi şeffaf
+		// yapmak resmi (ve iç boşluğunu) koruyup yalnızca çizgiyi siler. Odak artık çerçevenin rengiyle gösteriliyor (InputFocus).
+		var transparent = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+		Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("NoUnderline", (handler, _) =>
+			handler.PlatformView.BackgroundTintList = transparent);
+		Microsoft.Maui.Handlers.EditorHandler.Mapper.AppendToMapping("NoUnderline", (handler, _) =>
+			handler.PlatformView.BackgroundTintList = transparent);
+		// Seçici (Picker) de Android'de bir yazı kutusu; çerçeveli kutuların yanında çizgili kalmasın.
+		Microsoft.Maui.Handlers.PickerHandler.Mapper.AppendToMapping("NoUnderline", (handler, _) =>
+			handler.PlatformView.BackgroundTintList = transparent);
 #endif
 
 		// Veri yalnızca telefonda: uygulamanın kendi klasöründe tek SQLite dosyası.
