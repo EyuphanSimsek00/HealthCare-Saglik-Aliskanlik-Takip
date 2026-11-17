@@ -116,20 +116,22 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
         await db.Connection.UpdateAsync(item);
     }
 
-    /// <summary>Aktif kalemi ana ekranda bir sıra yukarı (<paramref name="up"/> true) ya da aşağı taşır; uçtaysa bir şey yapmaz.</summary>
-    public async Task MoveItemAsync(int itemId, bool up)
+    /// <summary>
+    /// Alanın aktif kalemlerini Ayarlar'da sürükle-bırakla oluşan sıraya göre yeniden numaralar (0..n-1).
+    /// Liste alanın aktif kalemlerinin tamamını, her birini bir kez içermeli.
+    /// </summary>
+    public async Task ReorderItemsAsync(Area area, IReadOnlyList<int> orderedIds)
     {
-        var item = await GetItemAsync(itemId);
-        var active = await GetActiveItemsAsync(item.Area);
-        var index = active.FindIndex(i => i.Id == itemId);
-        var target = up ? index - 1 : index + 1;
-        if (index < 0 || target < 0 || target >= active.Count)
-            return;
+        var active = await GetActiveItemsAsync(area);
+        // Ekran eski bir listeyi gösteriyor olabilir (ör. arada kalem pasife çekildi); yarım bir sırayı yazmak
+        // kalemleri yanlış yere atar, o yüzden liste birebir tutmuyorsa hiçbir şey yazılmaz.
+        if (orderedIds.Count != active.Count || orderedIds.Distinct().Count() != active.Count
+            || !orderedIds.All(id => active.Any(i => i.Id == id)))
+            throw new RuleViolationException("Kalem listesi değişmiş; sıra kaydedilemedi.");
 
-        // Sıra numaraları çakışmış olabilir (ör. yeniden aktif edilen kalem); önce 0..n-1 olarak yeniden numaralanır.
-        (active[index], active[target]) = (active[target], active[index]);
-        for (var i = 0; i < active.Count; i++)
-            active[i].SortOrder = i;
+        var byId = active.ToDictionary(i => i.Id);
+        for (var i = 0; i < orderedIds.Count; i++)
+            byId[orderedIds[i]].SortOrder = i;
         await db.Connection.UpdateAllAsync(active);
     }
 
