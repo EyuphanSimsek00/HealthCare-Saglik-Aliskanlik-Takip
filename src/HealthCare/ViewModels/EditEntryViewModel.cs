@@ -63,6 +63,10 @@ public partial class EditEntryViewModel(HealthCareDatabase database, TrackItemSe
 	private void RefreshHasChanges() =>
 		HasChanges = Card is not null && (Card.HasChange || Time != OriginalTime);
 
+	/// <summary>Sayfa kaydın kaleminin alanının rengini alır (Sağlık kaydı mercan).</summary>
+	[ObservableProperty]
+	public partial Area ItemArea { get; set; }
+
 	public async Task LoadAsync(int entryId)
 	{
 		await database.InitAsync();
@@ -73,6 +77,7 @@ public partial class EditEntryViewModel(HealthCareDatabase database, TrackItemSe
 			: [];
 
 		_original = entry;
+		ItemArea = item.Area;
 		Title = EntryText.Title(item, entry);
 		Card = new ItemCardViewModel(item, [entry], options, RefreshHasChanges, editing: entry);
 		Hours = OriginalTime.Hours;

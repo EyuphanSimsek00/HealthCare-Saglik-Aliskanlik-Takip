@@ -10,6 +10,7 @@ public partial class App : Application
 	public App(HealthCareDatabase database)
 	{
 		InitializeComponent();
+		HealthCare.Services.AreaTheme.SetAppDefaults(Resources);
 		// İlk sürümde koyu mod yok: telefon koyu moddayken de açık tema kullanılır.
 		UserAppTheme = AppTheme.Light;
 		_database = database;

@@ -21,19 +21,30 @@ public static class AreaTheme
 		("AreaEdge", "CardEdgeDark", "HealthEdge"),
 	];
 
-	// Varsayılan Günlük: uygulama genelindeki Area* anahtarları zaten yeşil, o yüzden ilk değer Günlük'se yazmaya gerek yok.
+	// Varsayılan Günlük: uygulama genelindeki Area* anahtarları zaten yeşil (SetAppDefaults), o yüzden ilk değer Günlük'se
+	// yazmaya gerek yok. Yalnızca sayfa ve görünümlere bağlanır; kendi kaynakları olmayan bir şeye bağlanırsa sessizce geçilir.
 	public static readonly BindableProperty AreaProperty = BindableProperty.CreateAttached(
 		"Area", typeof(Area), typeof(AreaTheme), Area.Daily,
-		propertyChanged: (bindable, _, newValue) => Apply((VisualElement)bindable, (Area)newValue));
+		propertyChanged: (bindable, _, newValue) =>
+		{
+			if (bindable is VisualElement element)
+				Apply(element.Resources, (Area)newValue);
+		});
 
 	public static Area GetArea(BindableObject view) => (Area)view.GetValue(AreaProperty);
 
 	public static void SetArea(BindableObject view, Area value) => view.SetValue(AreaProperty, value);
 
-	private static void Apply(VisualElement element, Area area)
+	/// <summary>
+	/// Uygulama açılışında Area* anahtarlarına Günlük renklerini yazar. Temasız sayfalar (Geçmiş vb.) ve paylaşılan stiller
+	/// bu varsayılanı kullanır. Renkler Colors.xaml'da bir kez yazılı kalsın diye burada kopyalanır.
+	/// </summary>
+	public static void SetAppDefaults(ResourceDictionary appResources) => Apply(appResources, Area.Daily, appResources);
+
+	private static void Apply(ResourceDictionary target, Area area, ResourceDictionary? source = null)
 	{
-		var app = Application.Current!.Resources;
+		source ??= Application.Current!.Resources;
 		foreach (var (key, daily, health) in Keys)
-			element.Resources[key] = app[area == Area.Health ? health : daily];
+			target[key] = source[area == Area.Health ? health : daily];
 	}
 }

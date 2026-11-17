@@ -10,8 +10,7 @@ namespace HealthCare.Views;
 public partial class AreaSelector : ContentView
 {
 	public static readonly BindableProperty SelectedAreaProperty = BindableProperty.Create(
-		nameof(SelectedArea), typeof(Area), typeof(AreaSelector), Area.Daily,
-		propertyChanged: (bindable, _, _) => ((AreaSelector)bindable).OnSelectedAreaChanged());
+		nameof(SelectedArea), typeof(Area), typeof(AreaSelector), Area.Daily);
 
 	public static readonly BindableProperty CommandProperty = BindableProperty.Create(
 		nameof(Command), typeof(ICommand), typeof(AreaSelector));
@@ -31,16 +30,6 @@ public partial class AreaSelector : ContentView
 	{
 		get => (ICommand?)GetValue(CommandProperty);
 		set => SetValue(CommandProperty, value);
-	}
-
-	public bool IsDaily => SelectedArea == Area.Daily;
-
-	public bool IsHealth => SelectedArea == Area.Health;
-
-	private void OnSelectedAreaChanged()
-	{
-		OnPropertyChanged(nameof(IsDaily));
-		OnPropertyChanged(nameof(IsHealth));
 	}
 
 	private void OnDailyTapped(object? sender, TappedEventArgs e) => Select(Area.Daily);

@@ -4,6 +4,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:views="clr-namespace:HealthCare.Views"
+             xmlns:models="clr-namespace:HealthCare.Core.Models;assembly=HealthCare.Core"
              x:Class="HealthCare.Views.AreaSelector"
              x:Name="Root">
 
@@ -12,7 +13,8 @@
             <Border StrokeThickness="0" StrokeShape="RoundRectangle 14" HeightRequest="40" Padding="14,0"
                     BackgroundColor="Transparent" Opacity="0.6" SemanticProperties.Description="Günlük alanını göster">
                 <Border.Triggers>
-                    <DataTrigger TargetType="Border" Binding="{Binding IsDaily, Source={x:Reference Root}, x:DataType=views:AreaSelector}" Value="True">
+                    <DataTrigger TargetType="Border" Value="{x:Static models:Area.Daily}"
+                                 Binding="{Binding SelectedArea, Source={x:Reference Root}, x:DataType=views:AreaSelector}">
                         <Setter Property="BackgroundColor" Value="{DynamicResource AreaAccent}" />
                         <Setter Property="Opacity" Value="1" />
                     </DataTrigger>
@@ -26,7 +28,8 @@
             <Border Grid.Column="1" StrokeThickness="0" StrokeShape="RoundRectangle 14" HeightRequest="40" Padding="14,0"
                     BackgroundColor="Transparent" Opacity="0.6" SemanticProperties.Description="Sağlık alanını göster">
                 <Border.Triggers>
-                    <DataTrigger TargetType="Border" Binding="{Binding IsHealth, Source={x:Reference Root}, x:DataType=views:AreaSelector}" Value="True">
+                    <DataTrigger TargetType="Border" Value="{x:Static models:Area.Health}"
+                                 Binding="{Binding SelectedArea, Source={x:Reference Root}, x:DataType=views:AreaSelector}">
                         <Setter Property="BackgroundColor" Value="{DynamicResource AreaAccent}" />
                         <Setter Property="Opacity" Value="1" />
                     </DataTrigger>
