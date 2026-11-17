@@ -41,12 +41,8 @@
                             <!-- Tutamaç yalnızca görsel ipucu: Android'de sürükleme satırın her yerinden basılı tutunca başlar. -->
                             <Label Text="⠿" FontSize="22" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
                             <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                <!-- Simge adın yanında; adım D (kart yenileme) bunu ayrı bir simge kutusuna taşıyacak. -->
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                    <Label Text="{Binding Icon}" Style="{StaticResource CardTitle}" />
-                                    <Label Grid.Column="1" Text="{Binding Name}" Style="{StaticResource CardTitle}" />
-                                </Grid>
-                                <Label Text="{Binding Details}" Style="{StaticResource CardDetail}" />
+                                <!-- Ana ekran kartıyla aynı başlık. -->
+                                <views:ItemTitle Icon="{Binding Icon}" Title="{Binding Name}" Subtitle="{Binding Subtitle}" Hint="{Binding Hint}" />
                                 <Label Text="Not alanına bağlı olduğu için pasife çekilemez." Style="{StaticResource CardDetail}"
                                        IsVisible="{Binding ShowNoteHint}" />
                             </VerticalStackLayout>
@@ -70,12 +66,8 @@
                                     <Border Style="{StaticResource Card}" Opacity="0.85">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                             <VerticalStackLayout Spacing="2" VerticalOptions="Center">
-                                                <!-- Simge adın yanında; adım D (kart yenileme) bunu ayrı bir simge kutusuna taşıyacak. -->
-                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                                    <Label Text="{Binding Icon}" Style="{StaticResource CardTitle}" />
-                                                    <Label Grid.Column="1" Text="{Binding Name}" Style="{StaticResource CardTitle}" />
-                                                </Grid>
-                                                <Label Text="{Binding Details}" Style="{StaticResource CardDetail}" />
+                                                <!-- Sağda "Yeniden aktif et" olduğu için sıklık ipucu gösterilmez. -->
+                                                <views:ItemTitle Icon="{Binding Icon}" Title="{Binding Name}" Subtitle="{Binding Subtitle}" />
                                             </VerticalStackLayout>
                                             <Button Grid.Column="1" Text="Yeniden aktif et" VerticalOptions="Center"
                                                     BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}"

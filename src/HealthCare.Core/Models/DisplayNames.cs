@@ -32,6 +32,13 @@ public static class DisplayNames
         _ => throw new ArgumentOutOfRangeException(nameof(frequency)),
     };
 
+    /// <summary>
+    /// Kart başındaki kısa sıklık ipucu (2026-11-17, kullanıcı kararı: yalnızca "Günde bir" kalsın). Olay kalemlerde boş:
+    /// "Olay", "Sayı", "Puan" gibi iç terimler kartta görünmez; birim zaten giriş kutusunun yanında yazıyor.
+    /// Periyotlu kalemde sabah/öğle/akşam çipleri kendini anlattığı için o da boş.
+    /// </summary>
+    public static string Hint(Frequency frequency) => frequency == Frequency.OncePerDay ? "Günde bir" : "";
+
     public static string Of(DayPeriod period) => period switch
     {
         DayPeriod.Morning => "Sabah",

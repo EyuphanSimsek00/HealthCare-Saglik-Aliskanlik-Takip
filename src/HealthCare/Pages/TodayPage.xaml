@@ -16,21 +16,24 @@
     <ScrollView x:Name="Scroller">
         <VerticalStackLayout Padding="20,24,20,20" Spacing="12">
 
-            <!-- Başlık: tarih ve alan seçimi -->
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="-8,0,0,8">
-                <!-- Yan menü (üst çubuk gizli olduğu için menü düğmesi sayfanın başlığında) -->
-                <Button Text="☰" Command="{Binding OpenMenuCommand}" FontSize="24" Padding="8,0"
-                        BackgroundColor="Transparent" TextColor="{StaticResource TextPrimary}"
-                        VerticalOptions="Center" SemanticProperties.Description="Menüyü aç" />
+            <!-- Başlık: üstte menü ve tarih (tek satır), altında tam genişlikte alan seçici. Seçici önceden tarihin yanındaydı;
+                 tarih iki satıra bölünüyordu ve seçicinin yarıları dokunmak için küçüktü. -->
+            <VerticalStackLayout Spacing="14" Margin="0,0,0,6">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="-8,0,0,0">
+                    <!-- Yan menü (üst çubuk gizli olduğu için menü düğmesi sayfanın başlığında) -->
+                    <Button Text="☰" Command="{Binding OpenMenuCommand}" FontSize="24" Padding="8,0"
+                            BackgroundColor="Transparent" TextColor="{StaticResource TextPrimary}"
+                            VerticalOptions="Center" SemanticProperties.Description="Menüyü aç" />
 
-                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
-                    <Label Text="Bugün" Style="{StaticResource CardDetail}" />
-                    <Label Text="{Binding DateText}" FontFamily="MontserratSemibold" FontSize="22" />
-                </VerticalStackLayout>
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                        <Label Text="Bugün" Style="{StaticResource CardDetail}" />
+                        <Label Text="{Binding DateText}" FontFamily="MontserratSemibold" FontSize="22"
+                               LineBreakMode="TailTruncation" MaxLines="1" />
+                    </VerticalStackLayout>
+                </Grid>
 
-                <views:AreaSelector Grid.Column="2" VerticalOptions="Center"
-                                    SelectedArea="{Binding SelectedArea}" Command="{Binding SelectAreaCommand}" />
-            </Grid>
+                <views:AreaSelector SelectedArea="{Binding SelectedArea}" Command="{Binding SelectAreaCommand}" />
+            </VerticalStackLayout>
 
             <!-- Sağlık alanı boş başlar; kullanıcı ilk kalemi eklediğinde dolar. Yorum yapılmaz, yalnızca ne eklenebileceği söylenir. -->
             <Border Style="{StaticResource Card}" IsVisible="{Binding ShowEmptyHealth}">
@@ -47,12 +50,7 @@
                     <DataTemplate x:DataType="vm:ItemCardViewModel">
                         <Border Style="{StaticResource Card}">
                             <VerticalStackLayout Spacing="2">
-                                <!-- Simge adın yanında; adım D (kart yenileme) bunu ayrı bir simge kutusuna taşıyacak. -->
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                    <Label Text="{Binding Icon}" Style="{StaticResource CardTitle}" />
-                                    <Label Grid.Column="1" Text="{Binding Name}" Style="{StaticResource CardTitle}" />
-                                </Grid>
-                                <Label Text="{Binding Details}" Style="{StaticResource CardDetail}" />
+                                <views:ItemTitle Icon="{Binding Icon}" Title="{Binding Name}" Subtitle="{Binding Subtitle}" Hint="{Binding Hint}" />
                                 <!-- Girilen değerler kartta görünsün diye; yorum ya da renk yok, değer olduğu gibi yazılır. -->
                                 <Label Text="{Binding TodayLine}" IsVisible="{Binding HasTodayLine}" FontSize="15" Margin="0,4,0,0" />
                                 <views:ItemValueInput />
