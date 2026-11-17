@@ -16,8 +16,9 @@ public class TopLevelPage : ContentPage
 			{
 				await Shell.Current.GoToAsync("//TodayPage");
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
+				System.Diagnostics.Debug.WriteLine($"Ana ekrana dönülemedi: {ex}");
 			}
 		});
 		return true;
