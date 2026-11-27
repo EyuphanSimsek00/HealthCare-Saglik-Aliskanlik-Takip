@@ -39,14 +39,20 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
     /// null döner: o durumda çip zaten "eklendi" sayılır, yeniden aktif etme de engellenirdi. Birden fazla pasif
     /// kalem varsa en son oluşturulan seçilir.
     /// </summary>
-    public async Task<TrackItem?> FindInactiveByNameAsync(Area area, string name)
+    public async Task<TrackItem?> FindInactiveByNameAsync(Area area, string name) =>
+        FindInactiveByName(await GetAllItemsAsync(area), name);
+
+    /// <summary>
+    /// <see cref="FindInactiveByNameAsync"/>'in listeyle çalışan hâli. Kalem ekle çipleri her açılışta tek sorguyla
+    /// aldığı listeyi tekrar tekrar veri tabanına gitmeden taramak için bunu kullanır.
+    /// </summary>
+    public static TrackItem? FindInactiveByName(IReadOnlyCollection<TrackItem> itemsOfArea, string name)
     {
-        var all = await GetAllItemsAsync(area);
         bool SameName(TrackItem i) => string.Equals(i.Name, name.Trim(), StringComparison.CurrentCultureIgnoreCase);
 
-        if (all.Any(i => i.IsActive && SameName(i)))
+        if (itemsOfArea.Any(i => i.IsActive && SameName(i)))
             return null;
-        return all.Where(i => !i.IsActive && SameName(i)).OrderByDescending(i => i.Id).FirstOrDefault();
+        return itemsOfArea.Where(i => !i.IsActive && SameName(i)).OrderByDescending(i => i.Id).FirstOrDefault();
     }
 
     /// <summary>

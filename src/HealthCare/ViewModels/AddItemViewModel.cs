@@ -185,17 +185,58 @@ public partial class AddItemViewModel : ObservableObject
 
 	partial void OnSelectedMeasureTypeChanged(Choice<MeasureType>? value) => OnPropertyChanged(nameof(NamePlaceholder));
 
-	private void BuildReadyChoices(Area area, IReadOnlyCollection<TrackItem> active)
+	private void BuildReadyChoices(Area area, IReadOnlyCollection<TrackItem> itemsOfArea)
 	{
 		ReadyChoices.Clear();
 		foreach (var template in area == Area.Health ? HealthTemplates.All : DailyTemplates.All)
 		{
 			// Aynı adla aktif kalem varsa yeniden eklenemez; ilaçta her ilaç ayrı kalem olduğu için hep seçilebilir.
 			var added = !template.NameFromUser
-				&& active.Any(i => string.Equals(i.Name, template.Name, StringComparison.CurrentCultureIgnoreCase));
-			ReadyChoices.Add(new ReadyChoice(template, added ? $"{template.Name} (eklendi)" : template.Name, !added, ChooseReady));
+				&& itemsOfArea.Any(i => i.IsActive && string.Equals(i.Name, template.Name, StringComparison.CurrentCultureIgnoreCase));
+			// Aktif kalem yoksa ama aynı adla pasif bir kalem varsa çip bunu söyler; yeni kalem açmak yine seçilebilir.
+			var inactive = template.NameFromUser || added ? null : TrackItemService.FindInactiveByName(itemsOfArea, template.Name);
+			var label = added ? $"{template.Name} (eklendi)" : inactive is null ? template.Name : $"{template.Name} (pasif)";
+			ReadyChoices.Add(new ReadyChoice(template, label, !added, c => _ = ChooseReadyAsync(c), inactive));
 		}
-		ReadyChoices.Add(new ReadyChoice(null, "+ Kendi kalemin", true, ChooseReady));
+		ReadyChoices.Add(new ReadyChoice(null, "+ Kendi kalemin", true, c => _ = ChooseReadyAsync(c)));
+	}
+
+	/// <summary>
+	/// Çipe dokunulunca: aynı adda pasif kalem varsa önce kullanıcıya sorulur, çünkü "Yeni kalem oluştur" eski kayıtları
+	/// ayrı bir kalemde bırakır (kalem geçmişinde ikiye bölünür). Karar kullanıcıda kalır.
+	/// </summary>
+	private async Task ChooseReadyAsync(ReadyChoice choice)
+	{
+		if (choice.InactiveItem is { } old)
+		{
+			const string reactivate = "Yeniden aktif et";
+			const string createNew = "Yeni kalem oluştur";
+			var answer = await Shell.Current.DisplayActionSheetAsync(
+				$"“{old.Name}” kalemi pasifte. Yeniden aktif edersen eski kayıtların kaldığı yerden devam eder.",
+				"Vazgeç", null, reactivate, createNew);
+
+			if (answer == reactivate)
+			{
+				try
+				{
+					await _database.InitAsync();
+					await _items.ReactivateItemAsync(old.Id);
+				}
+				catch (RuleViolationException ex)
+				{
+					await Shell.Current.DisplayAlertAsync("Yeniden aktif edilemedi", ex.Message, "Tamam");
+					return;
+				}
+
+				await Shell.Current.GoToAsync("..");
+				return;
+			}
+
+			if (answer != createNew)
+				return;
+		}
+
+		ChooseReady(choice);
 	}
 
 	private void ChooseReady(ReadyChoice choice)
@@ -236,12 +277,12 @@ public partial class AddItemViewModel : ObservableObject
 	private async Task RefreshCapacityAsync(Area area)
 	{
 		await _database.InitAsync();
-		var active = await _items.GetActiveItemsAsync(area);
-		var count = active.Count;
+		var all = await _items.GetAllItemsAsync(area);
+		var count = all.Count(i => i.IsActive);
 		if (SelectedArea?.Value != area)
 			return; // bu arada alan değiştiyse eski sonucu yazma
 
-		BuildReadyChoices(area, active);
+		BuildReadyChoices(area, all);
 
 		IsAreaFull = count >= TrackItemService.MaxActiveItemsPerArea;
 		CapacityText = IsAreaFull
@@ -292,9 +333,12 @@ public record Choice<T>(T Value, string Label)
 }
 
 /// <summary>Kalem ekle'de basılabilen hazır kalem çipi; Template boşsa "Kendi kalemin". Seçili rengi her çipte aynıdır.</summary>
-public partial class ReadyChoice(ItemTemplate? template, string label, bool isAvailable, Action<ReadyChoice> onTap) : ObservableObject
+public partial class ReadyChoice(ItemTemplate? template, string label, bool isAvailable, Action<ReadyChoice> onTap, TrackItem? inactiveItem = null) : ObservableObject
 {
 	public ItemTemplate? Template { get; } = template;
+
+	/// <summary>Aynı adla pasife çekilmiş kalem varsa o; dokununca yeniden aktif etme önerilir.</summary>
+	public TrackItem? InactiveItem { get; } = inactiveItem;
 
 	public string Label { get; } = label;
 
