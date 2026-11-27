@@ -35,6 +35,21 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
     public Task<TrackItem> GetItemAsync(int id) => db.Connection.GetAsync<TrackItem>(id);
 
     /// <summary>
+    /// Aynı adla pasife çekilmiş kalemi bulur (Kalem ekle'deki hazır kalem çipi için). Aynı adla aktif kalem varsa
+    /// null döner: o durumda çip zaten "eklendi" sayılır, yeniden aktif etme de engellenirdi. Birden fazla pasif
+    /// kalem varsa en son oluşturulan seçilir.
+    /// </summary>
+    public async Task<TrackItem?> FindInactiveByNameAsync(Area area, string name)
+    {
+        var all = await GetAllItemsAsync(area);
+        bool SameName(TrackItem i) => string.Equals(i.Name, name.Trim(), StringComparison.CurrentCultureIgnoreCase);
+
+        if (all.Any(i => i.IsActive && SameName(i)))
+            return null;
+        return all.Where(i => !i.IsActive && SameName(i)).OrderByDescending(i => i.Id).FirstOrDefault();
+    }
+
+    /// <summary>
     /// Yeni kalem ekler. Liste kalemlerinde <paramref name="listOptions"/> başlangıç seçenekleridir;
     /// en az bir seçenek gerekir ve seçenekler kalem kaydedilmeden önce denetlenir.
     /// </summary>
