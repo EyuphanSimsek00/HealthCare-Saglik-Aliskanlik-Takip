@@ -212,7 +212,8 @@ public partial class AddItemViewModel : ObservableObject
 			const string reactivate = "Yeniden aktif et";
 			const string createNew = "Yeni kalem oluştur";
 			var answer = await Shell.Current.DisplayActionSheetAsync(
-				$"“{old.Name}” kalemi pasifte. Yeniden aktif edersen eski kayıtların kaldığı yerden devam eder.",
+				// Android eylem listesi başlığı en çok iki satır gösterir; uzun açıklama "…" ile kesiliyordu.
+				$"“{old.Name}” pasifte. Eski kayıtlarla devam edilsin mi?",
 				"Vazgeç", null, reactivate, createNew);
 
 			if (answer == reactivate)
