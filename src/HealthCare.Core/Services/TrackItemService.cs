@@ -35,6 +35,28 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
     public Task<TrackItem> GetItemAsync(int id) => db.Connection.GetAsync<TrackItem>(id);
 
     /// <summary>
+    /// Aynı adla pasife çekilmiş kalemi bulur (Kalem ekle'deki hazır kalem çipi için). Aynı adla aktif kalem varsa
+    /// null döner: o durumda çip zaten "eklendi" sayılır, yeniden aktif etme de engellenirdi. Birden fazla pasif
+    /// kalem varsa en son oluşturulan seçilir.
+    /// </summary>
+    public async Task<TrackItem?> FindInactiveByNameAsync(Area area, string name) =>
+        FindInactiveByName(await GetAllItemsAsync(area), name);
+
+    /// <summary>
+    /// <see cref="FindInactiveByNameAsync"/>'in listeyle çalışan hâli. Kalem ekle çipleri her açılışta tek sorguyla
+    /// aldığı listeyi tekrar tekrar veri tabanına gitmeden taramak için bunu kullanır.
+    /// </summary>
+    public static TrackItem? FindInactiveByName(IReadOnlyCollection<TrackItem> itemsOfArea, string name)
+    {
+        var wanted = name.Trim();
+        bool SameName(TrackItem i) => string.Equals(i.Name, wanted, StringComparison.CurrentCultureIgnoreCase);
+
+        if (itemsOfArea.Any(i => i.IsActive && SameName(i)))
+            return null;
+        return itemsOfArea.Where(i => !i.IsActive && SameName(i)).OrderByDescending(i => i.Id).FirstOrDefault();
+    }
+
+    /// <summary>
     /// Yeni kalem ekler. Liste kalemlerinde <paramref name="listOptions"/> başlangıç seçenekleridir;
     /// en az bir seçenek gerekir ve seçenekler kalem kaydedilmeden önce denetlenir.
     /// </summary>

@@ -99,6 +99,51 @@ public class TrackItemServiceTests : DatabaseTestBase
     }
 
     [Fact]
+    public async Task FindInactiveByName_InactiveItem_IsFound_IgnoringCase()
+    {
+        var energy = (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == "Enerji");
+        await _items.DeactivateItemAsync(energy.Id);
+
+        var found = await _items.FindInactiveByNameAsync(Area.Daily, "enerji");
+
+        Assert.Equal(energy.Id, found?.Id);
+    }
+
+    [Fact]
+    public async Task FindInactiveByName_ActiveItemWithSameName_ReturnsNull()
+    {
+        // Aynı adla aktif kalem varsa çip "eklendi" sayılır; pasif eskisi yeniden aktif edilemez.
+        var energy = (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == "Enerji");
+        await _items.DeactivateItemAsync(energy.Id);
+        await _items.AddItemAsync(NewItem("Enerji"));
+
+        Assert.Null(await _items.FindInactiveByNameAsync(Area.Daily, "Enerji"));
+    }
+
+    [Fact]
+    public async Task FindInactiveByName_SeveralInactive_ReturnsLatest()
+    {
+        var first = await _items.AddItemAsync(NewItem("Su"));
+        await _items.DeactivateItemAsync(first.Id);
+        var second = await _items.AddItemAsync(NewItem("Su"));
+        await _items.DeactivateItemAsync(second.Id);
+
+        var found = await _items.FindInactiveByNameAsync(Area.Daily, "Su");
+
+        Assert.Equal(second.Id, found?.Id);
+    }
+
+    [Fact]
+    public async Task FindInactiveByName_NoneOrOtherArea_ReturnsNull()
+    {
+        var energy = (await _items.GetActiveItemsAsync(Area.Daily)).Single(i => i.Name == "Enerji");
+        await _items.DeactivateItemAsync(energy.Id);
+
+        Assert.Null(await _items.FindInactiveByNameAsync(Area.Daily, "Olmayan"));
+        Assert.Null(await _items.FindInactiveByNameAsync(Area.Health, "Enerji"));
+    }
+
+    [Fact]
     public async Task ReorderItems_SavesGivenOrder()
     {
         var daily = await _items.GetActiveItemsAsync(Area.Daily);
