@@ -207,38 +207,51 @@ public partial class AddItemViewModel : ObservableObject
 	/// </summary>
 	private async Task ChooseReadyAsync(ReadyChoice choice)
 	{
-		if (choice.InactiveItem is { } old)
+		// Çift dokunuşta iki eylem listesi üst üste açılmasın; ikinci dokunuş yok sayılır.
+		if (_isChoosing)
+			return;
+		_isChoosing = true;
+		try
 		{
-			const string reactivate = "Yeniden aktif et";
-			const string createNew = "Yeni kalem oluştur";
-			var answer = await Shell.Current.DisplayActionSheetAsync(
-				// Android eylem listesi başlığı en çok iki satır gösterir; uzun açıklama "…" ile kesiliyordu.
-				$"“{old.Name}” pasifte. Eski kayıtlarla devam edilsin mi?",
-				"Vazgeç", null, reactivate, createNew);
-
-			if (answer == reactivate)
+			if (choice.InactiveItem is { } old)
 			{
-				try
+				const string reactivate = "Yeniden aktif et";
+				const string createNew = "Yeni kalem oluştur";
+				var answer = await Shell.Current.DisplayActionSheetAsync(
+					// Android eylem listesi başlığı en çok iki satır gösterir; uzun açıklama "…" ile kesiliyordu.
+					$"“{old.Name}” pasifte. Eski kayıtlarla devam edilsin mi?",
+					"Vazgeç", null, reactivate, createNew);
+
+				if (answer == reactivate)
 				{
 					await _database.InitAsync();
 					await _items.ReactivateItemAsync(old.Id);
-				}
-				catch (RuleViolationException ex)
-				{
-					await Shell.Current.DisplayAlertAsync("Yeniden aktif edilemedi", ex.Message, "Tamam");
+					await Shell.Current.GoToAsync("..");
 					return;
 				}
 
-				await Shell.Current.GoToAsync("..");
-				return;
+				if (answer != createNew)
+					return;
 			}
 
-			if (answer != createNew)
-				return;
+			ChooseReady(choice);
 		}
-
-		ChooseReady(choice);
+		catch (RuleViolationException ex)
+		{
+			await Shell.Current.DisplayAlertAsync("Yeniden aktif edilemedi", ex.Message, "Tamam");
+		}
+		catch (Exception ex)
+		{
+			// Çipe dokunuş "fire-and-forget" çalıştığı için hata yutulmasın; kullanıcı bir şeyin ters gittiğini görsün.
+			await Shell.Current.DisplayAlertAsync("Bir sorun oluştu", ex.Message, "Tamam");
+		}
+		finally
+		{
+			_isChoosing = false;
+		}
 	}
+
+	private bool _isChoosing;
 
 	private void ChooseReady(ReadyChoice choice)
 	{

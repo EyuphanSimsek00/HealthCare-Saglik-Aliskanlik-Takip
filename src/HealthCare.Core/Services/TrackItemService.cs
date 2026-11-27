@@ -48,7 +48,8 @@ public class TrackItemService(HealthCareDatabase db, TimeProvider? time = null)
     /// </summary>
     public static TrackItem? FindInactiveByName(IReadOnlyCollection<TrackItem> itemsOfArea, string name)
     {
-        bool SameName(TrackItem i) => string.Equals(i.Name, name.Trim(), StringComparison.CurrentCultureIgnoreCase);
+        var wanted = name.Trim();
+        bool SameName(TrackItem i) => string.Equals(i.Name, wanted, StringComparison.CurrentCultureIgnoreCase);
 
         if (itemsOfArea.Any(i => i.IsActive && SameName(i)))
             return null;
