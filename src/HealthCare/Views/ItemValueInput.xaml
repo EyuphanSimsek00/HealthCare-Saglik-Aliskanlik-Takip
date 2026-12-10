@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Bir kalemin değer girişi: ana ekran kartı ve "Kaydı düzelt" sayfası birlikte kullanır. -->
+<!-- Bir kalemin değer girişi: ana ekran kartı ve "Kaydı düzelt" sayfası birlikte kullanır.
+     Her giriş türü aşağıda ayrı bir kalıp (DataTemplate). Kart yalnızca kendi tipinin kalıbını kurar (bkz. code-behind).
+     Önceden bütün türler her kartta gizli olarak kuruluyordu; Android gizli görünümleri de oluşturduğu için kart başına
+     ~350 ms gidiyor, Günlük/Sağlık geçişi telefonda 3 sn donuyordu (2026-12-10 ölçümü). -->
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:HealthCare.ViewModels"
@@ -23,6 +26,91 @@
                 <Label Text="{Binding Label}" FontSize="{Binding FontSize}" Style="{StaticResource ChipLabel}" />
             </Border>
         </DataTemplate>
+
+        <!-- Emoji, puan, var/yok, ilaç: eşit sütunlarla kartın genişliğini doldurur -->
+        <DataTemplate x:Key="OptionsInput" x:DataType="vm:ItemCardViewModel">
+            <views:UniformRow Margin="0,10,-8,0" IsVisible="{Binding ShowOptions}"
+                              BindableLayout.ItemsSource="{Binding Options}"
+                              BindableLayout.ItemTemplate="{StaticResource ValueChip}" />
+        </DataTemplate>
+
+        <!-- Liste: uzun seçenekler alt satıra geçer -->
+        <DataTemplate x:Key="ListInput" x:DataType="vm:ItemCardViewModel">
+            <views:WrapLayout Margin="0,10,0,0" IsVisible="{Binding ShowListOptions}"
+                              BindableLayout.ItemsSource="{Binding Options}"
+                              BindableLayout.ItemTemplate="{StaticResource ValueChip}" />
+        </DataTemplate>
+
+        <!-- Sayı: kutunun iki yanında − / + (1'er; 0'ın altına inmez, bkz. NumberStep). Birim kutunun içinde sağda. -->
+        <DataTemplate x:Key="NumberInput" x:DataType="vm:ItemCardViewModel">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,8,0,0" IsVisible="{Binding ShowNumber}">
+                <Button Text="−" Style="{StaticResource StepButton}" Command="{Binding DecreaseNumberCommand}"
+                        SemanticProperties.Description="Bir azalt" />
+                <Border Grid.Column="1" Style="{StaticResource InputField}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <Entry Text="{Binding NumberText}" Keyboard="Numeric" Placeholder="Değer" MaxLength="{Binding NumberMaxLength}"
+                               FontSize="18" HorizontalTextAlignment="Center" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+                <Button Grid.Column="2" Text="+" Style="{StaticResource StepButton}" Command="{Binding IncreaseNumberCommand}"
+                        SemanticProperties.Description="Bir artır" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- Tansiyon: büyük / küçük, birim mmHg. Değer hakkında renk ya da etiket yok. -->
+        <DataTemplate x:Key="BloodPressureInput" x:DataType="vm:ItemCardViewModel">
+            <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10" Margin="0,8,0,0" IsVisible="{Binding ShowBloodPressure}">
+                <Border Style="{StaticResource InputField}">
+                    <Entry Text="{Binding BpHighText}" Keyboard="Numeric" Placeholder="Büyük" MaxLength="5"
+                           FontSize="18" HorizontalTextAlignment="Center" VerticalOptions="Center"
+                           ReturnType="Next" Completed="OnBpHighCompleted"
+                           SemanticProperties.Description="Tansiyon büyük değer" />
+                </Border>
+                <Label Grid.Column="1" Text="/" FontSize="30" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
+                <Border Grid.Column="2" Style="{StaticResource InputField}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <Entry Text="{Binding BpLowText}" Keyboard="Numeric" Placeholder="Küçük" MaxLength="5"
+                               FontSize="18" HorizontalTextAlignment="Center" VerticalOptions="Center"
+                               SemanticProperties.Description="Tansiyon küçük değer" />
+                        <Label Grid.Column="1" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </DataTemplate>
+
+        <!-- Yazı -->
+        <DataTemplate x:Key="TextInput" x:DataType="vm:ItemCardViewModel">
+            <Border Style="{StaticResource InputField}" Margin="0,8,0,0" IsVisible="{Binding ShowText}">
+                <Editor Text="{Binding TextValue}" Placeholder="Yazın" AutoSize="TextChanges" MaxLength="{Binding TextMaxLength}" />
+            </Border>
+        </DataTemplate>
+
+        <!-- Süre: değer yokken tekerlek açık; seçilip onaylanınca kapanır ve yazı olarak görünür (dakika 5'er). -->
+        <DataTemplate x:Key="DurationInput" x:DataType="vm:ItemCardViewModel">
+            <VerticalStackLayout IsVisible="{Binding ShowDuration}" Spacing="4" Margin="0,6,0,0">
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowDurationText}">
+                    <Label Text="{Binding DurationText}" FontFamily="MontserratSemibold" FontSize="22" VerticalOptions="Center"
+                           IsVisible="{Binding ShowDurationValue}">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding EditDurationCommand}" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                    <Button Grid.Column="1" Text="Değiştir" Command="{Binding EditDurationCommand}"
+                            BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
+                </Grid>
+
+                <VerticalStackLayout IsVisible="{Binding ShowDurationPicker}" Spacing="4">
+                    <views:HourMinuteWheel IsDuration="True" MaxHours="24" MinuteStep="{Binding DurationMinuteStep}"
+                                           Hours="{Binding DurationHours}" Minutes="{Binding DurationMinutes}" />
+                    <HorizontalStackLayout Spacing="12">
+                        <Button Text="Onayla" Command="{Binding ConfirmDurationCommand}" IsVisible="{Binding CanConfirmDuration}" Padding="24,0" />
+                        <Button Text="Vazgeç" Command="{Binding CancelDurationCommand}" IsVisible="{Binding CanCancelDuration}"
+                                BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </DataTemplate>
     </ContentView.Resources>
 
     <VerticalStackLayout Spacing="2">
@@ -40,82 +128,15 @@
         </Grid>
 
         <VerticalStackLayout Spacing="2" IsVisible="{Binding ShowInput}">
-        <!-- Emoji, puan, var/yok, ilaç: eşit sütunlarla kartın genişliğini doldurur -->
-        <views:UniformRow Margin="0,10,-8,0" IsVisible="{Binding ShowOptions}"
-                          BindableLayout.ItemsSource="{Binding Options}"
-                          BindableLayout.ItemTemplate="{StaticResource ValueChip}" />
+            <!-- Kalemin tipine göre kalıp buraya konur (süre hariç). -->
+            <ContentView x:Name="InputHost" />
 
-        <!-- Liste: uzun seçenekler alt satıra geçer -->
-        <views:WrapLayout Margin="0,10,0,0" IsVisible="{Binding ShowListOptions}"
-                          BindableLayout.ItemsSource="{Binding Options}"
-                          BindableLayout.ItemTemplate="{StaticResource ValueChip}" />
-
-        <!-- Sayı: kutunun iki yanında − / + (1'er; 0'ın altına inmez, bkz. NumberStep). Birim kutunun içinde sağda. -->
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,8,0,0" IsVisible="{Binding ShowNumber}">
-            <Button Text="−" Style="{StaticResource StepButton}" Command="{Binding DecreaseNumberCommand}"
-                    SemanticProperties.Description="Bir azalt" />
-            <Border Grid.Column="1" Style="{StaticResource InputField}">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                    <Entry Text="{Binding NumberText}" Keyboard="Numeric" Placeholder="Değer" MaxLength="{Binding NumberMaxLength}"
-                           FontSize="18" HorizontalTextAlignment="Center" VerticalOptions="Center" />
-                    <Label Grid.Column="1" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
-                </Grid>
-            </Border>
-            <Button Grid.Column="2" Text="+" Style="{StaticResource StepButton}" Command="{Binding IncreaseNumberCommand}"
-                    SemanticProperties.Description="Bir artır" />
-        </Grid>
-
-        <!-- Tansiyon: büyük / küçük, birim mmHg. Değer hakkında renk ya da etiket yok. -->
-        <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10" Margin="0,8,0,0" IsVisible="{Binding ShowBloodPressure}">
-            <Border Style="{StaticResource InputField}">
-                <Entry x:Name="BpHighEntry" Text="{Binding BpHighText}" Keyboard="Numeric" Placeholder="Büyük" MaxLength="5"
-                       FontSize="18" HorizontalTextAlignment="Center" VerticalOptions="Center"
-                       ReturnType="Next" Completed="OnBpHighCompleted"
-                       SemanticProperties.Description="Tansiyon büyük değer" />
-            </Border>
-            <Label Grid.Column="1" Text="/" FontSize="30" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
-            <Border Grid.Column="2" Style="{StaticResource InputField}">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                    <Entry x:Name="BpLowEntry" Text="{Binding BpLowText}" Keyboard="Numeric" Placeholder="Küçük" MaxLength="5"
-                           FontSize="18" HorizontalTextAlignment="Center" VerticalOptions="Center"
-                           SemanticProperties.Description="Tansiyon küçük değer" />
-                    <Label Grid.Column="1" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />
-                </Grid>
-            </Border>
-        </Grid>
-
-        <!-- Yazı -->
-        <Border Style="{StaticResource InputField}" Margin="0,8,0,0" IsVisible="{Binding ShowText}">
-            <Editor Text="{Binding TextValue}" Placeholder="Yazın" AutoSize="TextChanges" MaxLength="{Binding TextMaxLength}" />
-        </Border>
-
-        <Button Text="Vazgeç" Command="{Binding CancelChangeCommand}" IsVisible="{Binding CanCancelChange}"
-                HorizontalOptions="Start" BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
+            <Button Text="Vazgeç" Command="{Binding CancelChangeCommand}" IsVisible="{Binding CanCancelChange}"
+                    HorizontalOptions="Start" BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
         </VerticalStackLayout>
 
-        <!-- Süre: değer yokken tekerlek açık; seçilip onaylanınca kapanır ve yazı olarak görünür (dakika 5'er). -->
-        <VerticalStackLayout IsVisible="{Binding ShowDuration}" Spacing="4" Margin="0,6,0,0">
-            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowDurationText}">
-                <Label Text="{Binding DurationText}" FontFamily="MontserratSemibold" FontSize="22" VerticalOptions="Center"
-                       IsVisible="{Binding ShowDurationValue}">
-                    <Label.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding EditDurationCommand}" />
-                    </Label.GestureRecognizers>
-                </Label>
-                <Button Grid.Column="1" Text="Değiştir" Command="{Binding EditDurationCommand}"
-                        BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
-            </Grid>
-
-            <VerticalStackLayout IsVisible="{Binding ShowDurationPicker}" Spacing="4">
-                <views:HourMinuteWheel IsDuration="True" MaxHours="24" MinuteStep="{Binding DurationMinuteStep}"
-                                       Hours="{Binding DurationHours}" Minutes="{Binding DurationMinutes}" />
-                <HorizontalStackLayout Spacing="12">
-                    <Button Text="Onayla" Command="{Binding ConfirmDurationCommand}" IsVisible="{Binding CanConfirmDuration}" Padding="24,0" />
-                    <Button Text="Vazgeç" Command="{Binding CancelDurationCommand}" IsVisible="{Binding CanCancelDuration}"
-                            BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
-                </HorizontalStackLayout>
-            </VerticalStackLayout>
-        </VerticalStackLayout>
+        <!-- Süre girişi ayrı yerde: kendi aç/kapa düzeni var, ShowInput'a bağlı değil (önceki düzenle aynı). -->
+        <ContentView x:Name="DurationHost" />
 
         <!-- İlaçta kayıt girilmemişse "almadın" değil "kayıt yok" yazılır. -->
         <Label Text="Bugün kayıt yok" Style="{StaticResource CardDetail}"
