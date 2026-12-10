@@ -12,6 +12,20 @@
              BackgroundColor="{DynamicResource AreaBackground}"
              Title="Bugün">
 
+    <ContentPage.Resources>
+        <!-- Kalem kartı; iki alanın listesi de bunu kullanır. -->
+        <DataTemplate x:Key="ItemCard" x:DataType="vm:ItemCardViewModel">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="2">
+                    <views:ItemTitle Icon="{Binding Icon}" Title="{Binding Name}" Subtitle="{Binding Subtitle}" Hint="{Binding Hint}" />
+                    <!-- Girilen değerler kartta görünsün diye; yorum ya da renk yok, değer olduğu gibi yazılır. -->
+                    <Label Text="{Binding TodayLine}" IsVisible="{Binding HasTodayLine}" FontSize="15" Margin="0,4,0,0" />
+                    <views:ItemValueInput />
+                </VerticalStackLayout>
+            </Border>
+        </DataTemplate>
+    </ContentPage.Resources>
+
     <Grid RowDefinitions="*,Auto">
     <ScrollView x:Name="Scroller">
         <VerticalStackLayout Padding="20,24,20,20" Spacing="12">
@@ -50,21 +64,11 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Kalem kartları -->
-            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Cards}">
-                <BindableLayout.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ItemCardViewModel">
-                        <Border Style="{StaticResource Card}">
-                            <VerticalStackLayout Spacing="2">
-                                <views:ItemTitle Icon="{Binding Icon}" Title="{Binding Name}" Subtitle="{Binding Subtitle}" Hint="{Binding Hint}" />
-                                <!-- Girilen değerler kartta görünsün diye; yorum ya da renk yok, değer olduğu gibi yazılır. -->
-                                <Label Text="{Binding TodayLine}" IsVisible="{Binding HasTodayLine}" FontSize="15" Margin="0,4,0,0" />
-                                <views:ItemValueInput />
-                            </VerticalStackLayout>
-                        </Border>
-                    </DataTemplate>
-                </BindableLayout.ItemTemplate>
-            </VerticalStackLayout>
+            <!-- Kalem kartları: alan başına ayrı liste, yalnızca seçili alanınki görünür (geçişte kartlar yeniden kurulmasın). -->
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding IsDaily}"
+                                 BindableLayout.ItemsSource="{Binding DailyCards}" BindableLayout.ItemTemplate="{StaticResource ItemCard}" />
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding IsHealth}"
+                                 BindableLayout.ItemsSource="{Binding HealthCards}" BindableLayout.ItemTemplate="{StaticResource ItemCard}" />
 
             <!-- Boş durum kartının kendi düğmesi varken ikincisi gösterilmez. -->
             <Button Text="+ Kalem ekle" Command="{Binding AddItemCommand}" IsVisible="{Binding ShowAddLink}"

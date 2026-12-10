@@ -19,8 +19,19 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 
 	private static readonly CultureInfo Turkish = new("tr-TR");
 
-	/// <summary>Seçili alanın kartları (ekranda görünenler).</summary>
-	public ObservableCollection<ItemCardViewModel> Cards { get; } = [];
+	/// <summary>
+	/// Ekrandaki kart listeleri, alan başına bir tane; yalnızca seçili alanınki görünür. Önceden tek liste vardı ve her
+	/// Günlük/Sağlık geçişinde kart görünümleri silinip baştan kuruluyordu (telefonda 1-3 sn donma). Şimdi bir alanın
+	/// görünümleri o alan ilk açıldığında kurulur, sonraki geçişlerde yalnızca hangi listenin görüneceği değişir.
+	/// </summary>
+	public ObservableCollection<ItemCardViewModel> DailyCards { get; } = [];
+
+	public ObservableCollection<ItemCardViewModel> HealthCards { get; } = [];
+
+	private ObservableCollection<ItemCardViewModel> ShownCardsOf(Area area) => area == Area.Daily ? DailyCards : HealthCards;
+
+	/// <summary>Seçili alanın kartları (kaydetme ve bekleyen sayısı yalnızca görünen alana bakar).</summary>
+	private List<ItemCardViewModel> SelectedCards => _cardsByArea.GetValueOrDefault(SelectedArea) ?? [];
 
 	// İki alanın kartları ayrı tutuluyor: alan değiştirip geri gelince yarım girilmiş değerler kaybolmasın.
 	private readonly Dictionary<Area, List<ItemCardViewModel>> _cardsByArea = [];
@@ -63,10 +74,16 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 
 	private void ShowCardsOfSelectedArea()
 	{
-		Cards.Clear();
-		foreach (var card in _cardsByArea.GetValueOrDefault(SelectedArea, []))
-			Cards.Add(card);
-		ShowEmptyHealth = IsHealth && Cards.Count == 0;
+		var cards = SelectedCards;
+		var shown = ShownCardsOf(SelectedArea);
+		// Bu alanın görünümleri daha önce aynı kartlarla kurulduysa dokunulmaz; geçiş yalnızca görünürlüğü değiştirir.
+		if (!shown.SequenceEqual(cards))
+		{
+			shown.Clear();
+			foreach (var card in cards)
+				shown.Add(card);
+		}
+		ShowEmptyHealth = IsHealth && cards.Count == 0;
 		RefreshHasChanges();
 	}
 
@@ -204,6 +221,10 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 			_cardsByArea[area] = cards;
 		}
 		PerfLog.Write($"Yükleme: veri tabanı + kart modelleri {watch.ElapsedMilliseconds} ms ({_cardsByArea.Values.Sum(c => c.Count)} kart)");
+		// Kartlar yenilendi; görünmeyen alanın listesi eski kartları tutmasın. O alan açıldığında yeni kartlarla kurulur.
+		// Açılışta iki alanı birden kurmamak da bu yüzden: açılış süresi yalnızca seçili alana bağlı kalsın.
+		foreach (var area in Enum.GetValues<Area>().Where(a => a != SelectedArea))
+			ShownCardsOf(area).Clear();
 		ShowCardsOfSelectedArea();
 		PerfLog.Write($"Yükleme: kart görünümleri kuruldu {watch.ElapsedMilliseconds} ms");
 		PerfLog.AfterNextFrame("Yükleme", watch);
@@ -289,7 +310,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 
 	private void RefreshHasChanges()
 	{
-		var pending = Cards.Count(c => c.HasChange);
+		var pending = SelectedCards.Count(c => c.HasChange);
 		PendingText = $"{pending} kalem kaydedilmedi";
 		HasChanges = pending > 0;
 	}
@@ -309,7 +330,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	{
 		if (await ReloadIfStaleAsync())
 			return;
-		var toSave = Cards.Where(c => c.HasChange).ToList();
+		var toSave = SelectedCards.Where(c => c.HasChange).ToList();
 		foreach (var card in toSave)
 		{
 			try
