@@ -4,6 +4,7 @@ public partial class ItemValueInput : ContentView
 {
 	public ItemValueInput()
 	{
+		using var perf = HealthCare.Services.PerfLog.Measure("  Kart girişi kuruldu (XAML)"); // GEÇİCİ ölçüm
 		InitializeComponent();
 	}
 

@@ -52,9 +52,13 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	{
 		if (area == SelectedArea)
 			return;
+		var watch = System.Diagnostics.Stopwatch.StartNew(); // GEÇİCİ ölçüm
 		SelectedArea = area;
 		settings.LastArea = area;
+		PerfLog.Write($"Alan geçişi ({area}): renk/tema {watch.ElapsedMilliseconds} ms");
 		ShowCardsOfSelectedArea();
+		PerfLog.Write($"Alan geçişi ({area}): kartlar kuruldu {watch.ElapsedMilliseconds} ms");
+		PerfLog.AfterNextFrame($"Alan geçişi ({area})", watch);
 	}
 
 	private void ShowCardsOfSelectedArea()
@@ -152,6 +156,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 
 	private async Task LoadCoreAsync()
 	{
+		var watch = System.Diagnostics.Stopwatch.StartNew(); // GEÇİCİ ölçüm
 		await database.InitAsync();
 		var today = DateTime.Now.Date;
 		// İlk yükleme: bir önceki (Shell'in attığı) sayfanın bıraktıkları. Depo ancak kartlar kurulunca boşaltılır;
@@ -198,7 +203,10 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 			}
 			_cardsByArea[area] = cards;
 		}
+		PerfLog.Write($"Yükleme: veri tabanı + kart modelleri {watch.ElapsedMilliseconds} ms ({_cardsByArea.Values.Sum(c => c.Count)} kart)");
 		ShowCardsOfSelectedArea();
+		PerfLog.Write($"Yükleme: kart görünümleri kuruldu {watch.ElapsedMilliseconds} ms");
+		PerfLog.AfterNextFrame("Yükleme", watch);
 		await RefreshFlowSummaryAsync(todayList);
 		_loadedVersion = version;
 		_loadedDate = today;
