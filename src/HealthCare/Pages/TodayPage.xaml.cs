@@ -8,7 +8,6 @@ public partial class TodayPage : ContentPage
 
 	public TodayPage(TodayViewModel viewModel)
 	{
-		using var perf = HealthCare.Services.PerfLog.Measure("Bugün sayfası kuruldu (XAML)"); // GEÇİCİ ölçüm
 		InitializeComponent();
 		BindingContext = _viewModel = viewModel;
 		_viewModel.ScrollToTopRequested += () => _ = Scroller.ScrollToAsync(0, 0, animated: true);
@@ -89,8 +88,6 @@ public partial class TodayPage : ContentPage
 	protected override async void OnAppearing()
 	{
 		base.OnAppearing();
-		HealthCare.Services.PerfLog.Write("Bugün sayfası göründü (OnAppearing)"); // GEÇİCİ ölçüm
-		HealthCare.Services.PerfLog.AfterNextFrame("Boş sayfa ilk kare", System.Diagnostics.Stopwatch.StartNew()); // GEÇİCİ ölçüm
 		// Başka sayfada veri değiştiyse (kalem eklendi, sıra değişti, kayıt silindi) kartlar yenilenir; kaydedilmemiş
 		// seçimler yeni kartlara taşınır. Değişmediyse sayfa olduğu gibi kalır.
 		await _viewModel.LoadIfChangedAsync();

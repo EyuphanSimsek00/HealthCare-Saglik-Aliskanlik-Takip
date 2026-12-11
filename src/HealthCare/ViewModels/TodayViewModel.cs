@@ -63,13 +63,9 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	{
 		if (area == SelectedArea)
 			return;
-		var watch = System.Diagnostics.Stopwatch.StartNew(); // GEÇİCİ ölçüm
 		SelectedArea = area;
 		settings.LastArea = area;
-		PerfLog.Write($"Alan geçişi ({area}): renk/tema {watch.ElapsedMilliseconds} ms");
 		ShowCardsOfSelectedArea();
-		PerfLog.Write($"Alan geçişi ({area}): kartlar kuruldu {watch.ElapsedMilliseconds} ms");
-		PerfLog.AfterNextFrame($"Alan geçişi ({area})", watch);
 	}
 
 	/// <summary>
@@ -101,7 +97,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		else
 		{
 			while (shown.Count < Math.Min(cards.Count, FirstCardBatch))
-				AddCard(shown, cards[shown.Count]);
+				shown.Add(cards[shown.Count]);
 			if (shown.Count < cards.Count)
 				AddRemainingCards(shown, cards, generation);
 		}
@@ -121,16 +117,8 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 			await Task.Yield();
 			if (generation != _showGeneration)
 				return;
-			AddCard(shown, cards[shown.Count]);
+			shown.Add(cards[shown.Count]);
 		}
-		PerfLog.Write("Kartların hepsi eklendi"); // GEÇİCİ ölçüm
-	}
-
-	private static void AddCard(ObservableCollection<ItemCardViewModel> shown, ItemCardViewModel card)
-	{
-		var cardWatch = System.Diagnostics.Stopwatch.StartNew(); // GEÇİCİ ölçüm
-		shown.Add(card);
-		PerfLog.Write($"    Kart {card.Name} ({card.Item.MeasureType}, {card.Item.Frequency}): {cardWatch.ElapsedMilliseconds} ms"); // GEÇİCİ ölçüm
 	}
 
 	/// <summary>Kaydet butonu yalnızca kaydedilmemiş bir değer varken görünür.</summary>
@@ -219,10 +207,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 
 	private async Task LoadCoreAsync()
 	{
-		var watch = System.Diagnostics.Stopwatch.StartNew(); // GEÇİCİ ölçüm
-		PerfLog.Write("  Yükleme: başladı"); // GEÇİCİ ölçüm
 		await database.InitAsync();
-		PerfLog.Write($"  Yükleme: InitAsync {watch.ElapsedMilliseconds} ms"); // GEÇİCİ ölçüm
 		var today = DateTime.Now.Date;
 		// İlk yükleme: bir önceki (Shell'in attığı) sayfanın bıraktıkları. Depo ancak kartlar kurulunca boşaltılır;
 		// arada hata olursa değerler bir sonraki denemede yine bulunur. İlk yüklemenin bitmediği _loadedDate'in hâlâ boş
@@ -241,18 +226,14 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		var version = database.Version;
 		DateText = today.ToString("d MMMM dddd", Turkish);
 
-		PerfLog.Write($"  Yükleme: taslaklar hazır {watch.ElapsedMilliseconds} ms"); // GEÇİCİ ölçüm
 		var todayList = await entries.GetEntriesForDateAsync(today);
-		PerfLog.Write($"  Yükleme: günün kayıtları ({todayList.Count}) {watch.ElapsedMilliseconds} ms"); // GEÇİCİ ölçüm
 		var todayEntries = todayList.ToLookup(e => e.TrackItemId);
 
 		_cardsByArea.Clear();
 		foreach (var area in Enum.GetValues<Area>())
 		{
 			var cards = new List<ItemCardViewModel>();
-			var activeItems = await items.GetActiveItemsAsync(area);
-			PerfLog.Write($"  Yükleme: {area} kalemleri okundu ({activeItems.Count}) {watch.ElapsedMilliseconds} ms"); // GEÇİCİ ölçüm
-			foreach (var item in activeItems)
+			foreach (var item in await items.GetActiveItemsAsync(area))
 			{
 				// Not kalemi kart olarak değil, kartların altındaki not alanında gösterilir.
 				if (item.IsBuiltIn && item.Name == BuiltInNames.Note)
@@ -271,16 +252,12 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 				cards.Add(card);
 			}
 			_cardsByArea[area] = cards;
-			PerfLog.Write($"  Yükleme: {area} kart modelleri kuruldu {watch.ElapsedMilliseconds} ms"); // GEÇİCİ ölçüm
 		}
-		PerfLog.Write($"Yükleme: veri tabanı + kart modelleri {watch.ElapsedMilliseconds} ms ({_cardsByArea.Values.Sum(c => c.Count)} kart)");
 		// Kartlar yenilendi; görünmeyen alanın listesi eski kartları tutmasın. O alan açıldığında yeni kartlarla kurulur.
 		// Açılışta iki alanı birden kurmamak da bu yüzden: açılış süresi yalnızca seçili alana bağlı kalsın.
 		foreach (var area in Enum.GetValues<Area>().Where(a => a != SelectedArea))
 			ShownCardsOf(area).Clear();
 		ShowCardsOfSelectedArea();
-		PerfLog.Write($"Yükleme: kart görünümleri kuruldu {watch.ElapsedMilliseconds} ms");
-		PerfLog.AfterNextFrame("Yükleme", watch);
 		await RefreshFlowSummaryAsync(todayList);
 		_loadedVersion = version;
 		_loadedDate = today;
