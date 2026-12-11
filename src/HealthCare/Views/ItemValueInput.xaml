@@ -89,26 +89,44 @@
         <!-- Süre: değer yokken tekerlek açık; seçilip onaylanınca kapanır ve yazı olarak görünür (dakika 5'er). -->
         <DataTemplate x:Key="DurationInput" x:DataType="vm:ItemCardViewModel">
             <VerticalStackLayout IsVisible="{Binding ShowDuration}" Spacing="4" Margin="0,6,0,0">
-                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowDurationText}">
-                    <Label Text="{Binding DurationText}" FontFamily="MontserratSemibold" FontSize="22" VerticalOptions="Center"
-                           IsVisible="{Binding ShowDurationValue}">
-                        <Label.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding EditDurationCommand}" />
-                        </Label.GestureRecognizers>
-                    </Label>
-                    <Button Grid.Column="1" Text="Değiştir" Command="{Binding EditDurationCommand}"
-                            BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
-                </Grid>
+                <!-- Gizli parçalar LazyView içinde: ancak ilk göründüklerinde kurulurlar (bkz. LazyView). -->
+                <views:LazyView When="{Binding ShowDurationText}">
+                    <DataTemplate x:DataType="vm:ItemCardViewModel">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="{Binding DurationText}" FontFamily="MontserratSemibold" FontSize="22" VerticalOptions="Center"
+                                   IsVisible="{Binding ShowDurationValue}">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding EditDurationCommand}" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                            <Button Grid.Column="1" Text="Değiştir" Command="{Binding EditDurationCommand}"
+                                    BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
+                        </Grid>
+                    </DataTemplate>
+                </views:LazyView>
 
-                <VerticalStackLayout IsVisible="{Binding ShowDurationPicker}" Spacing="4">
-                    <views:HourMinuteWheel IsDuration="True" MaxHours="24" MinuteStep="{Binding DurationMinuteStep}"
-                                           Hours="{Binding DurationHours}" Minutes="{Binding DurationMinutes}" />
-                    <HorizontalStackLayout Spacing="12">
-                        <Button Text="Onayla" Command="{Binding ConfirmDurationCommand}" IsVisible="{Binding CanConfirmDuration}" Padding="24,0" />
-                        <Button Text="Vazgeç" Command="{Binding CancelDurationCommand}" IsVisible="{Binding CanCancelDuration}"
-                                BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
-                    </HorizontalStackLayout>
-                </VerticalStackLayout>
+                <!-- Süre kaydedildikten sonra tekerlek gizli kalır; o durumda iki kaydırmalı listesi hiç kurulmaz. -->
+                <views:LazyView When="{Binding ShowDurationPicker}">
+                    <DataTemplate x:DataType="vm:ItemCardViewModel">
+                        <VerticalStackLayout Spacing="4">
+                            <views:HourMinuteWheel IsDuration="True" MaxHours="24" MinuteStep="{Binding DurationMinuteStep}"
+                                                   Hours="{Binding DurationHours}" Minutes="{Binding DurationMinutes}" />
+                            <HorizontalStackLayout Spacing="12">
+                                <views:LazyView When="{Binding CanConfirmDuration}">
+                                    <DataTemplate x:DataType="vm:ItemCardViewModel">
+                                        <Button Text="Onayla" Command="{Binding ConfirmDurationCommand}" Padding="24,0" />
+                                    </DataTemplate>
+                                </views:LazyView>
+                                <views:LazyView When="{Binding CanCancelDuration}">
+                                    <DataTemplate x:DataType="vm:ItemCardViewModel">
+                                        <Button Text="Vazgeç" Command="{Binding CancelDurationCommand}"
+                                                BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
+                                    </DataTemplate>
+                                </views:LazyView>
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </views:LazyView>
             </VerticalStackLayout>
         </DataTemplate>
     </ContentView.Resources>
@@ -122,25 +140,37 @@
 
         <!-- Ana ekranda günde bir kalemin bugünkü kaydı varken giriş kapalı durur; değer "Bugün" satırında görünür,
              "Değiştir" girişi açar. Böylece kayıt yanlışlıkla güncellenmez ve bütün günde bir kalemler Uyku gibi davranır. -->
-        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowChangeButton}">
-            <Button Grid.Column="1" Text="Değiştir" Command="{Binding StartChangeCommand}"
-                    BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
-        </Grid>
+        <!-- Çoğu zaman gizli duran parçalar LazyView içinde: ancak ilk göründüklerinde kurulurlar (bkz. LazyView). -->
+        <views:LazyView When="{Binding ShowChangeButton}">
+            <DataTemplate x:DataType="vm:ItemCardViewModel">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Button Grid.Column="1" Text="Değiştir" Command="{Binding StartChangeCommand}"
+                            BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
+                </Grid>
+            </DataTemplate>
+        </views:LazyView>
 
         <VerticalStackLayout Spacing="2" IsVisible="{Binding ShowInput}">
             <!-- Kalemin tipine göre kalıp buraya konur (süre hariç). -->
             <ContentView x:Name="InputHost" />
 
-            <Button Text="Vazgeç" Command="{Binding CancelChangeCommand}" IsVisible="{Binding CanCancelChange}"
-                    HorizontalOptions="Start" BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
+            <views:LazyView When="{Binding CanCancelChange}">
+                <DataTemplate x:DataType="vm:ItemCardViewModel">
+                    <Button Text="Vazgeç" Command="{Binding CancelChangeCommand}"
+                            HorizontalOptions="Start" BackgroundColor="Transparent" TextColor="{DynamicResource AreaStrong}" />
+                </DataTemplate>
+            </views:LazyView>
         </VerticalStackLayout>
 
         <!-- Süre girişi ayrı yerde: kendi aç/kapa düzeni var, ShowInput'a bağlı değil (önceki düzenle aynı). -->
         <ContentView x:Name="DurationHost" />
 
         <!-- İlaçta kayıt girilmemişse "almadın" değil "kayıt yok" yazılır. -->
-        <Label Text="Bugün kayıt yok" Style="{StaticResource CardDetail}"
-               IsVisible="{Binding ShowNoRecord}" />
+        <views:LazyView When="{Binding ShowNoRecord}">
+            <DataTemplate x:DataType="vm:ItemCardViewModel">
+                <Label Text="Bugün kayıt yok" Style="{StaticResource CardDetail}" />
+            </DataTemplate>
+        </views:LazyView>
     </VerticalStackLayout>
 
 </ContentView>
