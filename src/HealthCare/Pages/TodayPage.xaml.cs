@@ -90,6 +90,7 @@ public partial class TodayPage : ContentPage
 	{
 		base.OnAppearing();
 		HealthCare.Services.PerfLog.Write("Bugün sayfası göründü (OnAppearing)"); // GEÇİCİ ölçüm
+		HealthCare.Services.PerfLog.AfterNextFrame("Boş sayfa ilk kare", System.Diagnostics.Stopwatch.StartNew()); // GEÇİCİ ölçüm
 		// Başka sayfada veri değiştiyse (kalem eklendi, sıra değişti, kayıt silindi) kartlar yenilenir; kaydedilmemiş
 		// seçimler yeni kartlara taşınır. Değişmediyse sayfa olduğu gibi kalır.
 		await _viewModel.LoadIfChangedAsync();

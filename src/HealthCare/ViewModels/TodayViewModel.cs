@@ -81,7 +81,11 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		{
 			shown.Clear();
 			foreach (var card in cards)
+			{
+				var cardWatch = System.Diagnostics.Stopwatch.StartNew(); // GEÇİCİ ölçüm
 				shown.Add(card);
+				PerfLog.Write($"    Kart {card.Name} ({card.Item.MeasureType}, {card.Item.Frequency}): {cardWatch.ElapsedMilliseconds} ms");
+			}
 		}
 		ShowEmptyHealth = IsHealth && cards.Count == 0;
 		RefreshHasChanges();
@@ -174,7 +178,9 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	private async Task LoadCoreAsync()
 	{
 		var watch = System.Diagnostics.Stopwatch.StartNew(); // GEÇİCİ ölçüm
+		PerfLog.Write("  Yükleme: başladı"); // GEÇİCİ ölçüm
 		await database.InitAsync();
+		PerfLog.Write($"  Yükleme: InitAsync {watch.ElapsedMilliseconds} ms"); // GEÇİCİ ölçüm
 		var today = DateTime.Now.Date;
 		// İlk yükleme: bir önceki (Shell'in attığı) sayfanın bıraktıkları. Depo ancak kartlar kurulunca boşaltılır;
 		// arada hata olursa değerler bir sonraki denemede yine bulunur. İlk yüklemenin bitmediği _loadedDate'in hâlâ boş
@@ -193,14 +199,18 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		var version = database.Version;
 		DateText = today.ToString("d MMMM dddd", Turkish);
 
+		PerfLog.Write($"  Yükleme: taslaklar hazır {watch.ElapsedMilliseconds} ms"); // GEÇİCİ ölçüm
 		var todayList = await entries.GetEntriesForDateAsync(today);
+		PerfLog.Write($"  Yükleme: günün kayıtları ({todayList.Count}) {watch.ElapsedMilliseconds} ms"); // GEÇİCİ ölçüm
 		var todayEntries = todayList.ToLookup(e => e.TrackItemId);
 
 		_cardsByArea.Clear();
 		foreach (var area in Enum.GetValues<Area>())
 		{
 			var cards = new List<ItemCardViewModel>();
-			foreach (var item in await items.GetActiveItemsAsync(area))
+			var activeItems = await items.GetActiveItemsAsync(area);
+			PerfLog.Write($"  Yükleme: {area} kalemleri okundu ({activeItems.Count}) {watch.ElapsedMilliseconds} ms"); // GEÇİCİ ölçüm
+			foreach (var item in activeItems)
 			{
 				// Not kalemi kart olarak değil, kartların altındaki not alanında gösterilir.
 				if (item.IsBuiltIn && item.Name == BuiltInNames.Note)
@@ -219,6 +229,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 				cards.Add(card);
 			}
 			_cardsByArea[area] = cards;
+			PerfLog.Write($"  Yükleme: {area} kart modelleri kuruldu {watch.ElapsedMilliseconds} ms"); // GEÇİCİ ölçüm
 		}
 		PerfLog.Write($"Yükleme: veri tabanı + kart modelleri {watch.ElapsedMilliseconds} ms ({_cardsByArea.Values.Sum(c => c.Count)} kart)");
 		// Kartlar yenilendi; görünmeyen alanın listesi eski kartları tutmasın. O alan açıldığında yeni kartlarla kurulur.
