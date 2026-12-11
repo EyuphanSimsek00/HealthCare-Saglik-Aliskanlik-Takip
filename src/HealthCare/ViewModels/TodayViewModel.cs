@@ -34,7 +34,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	private List<ItemCardViewModel> SelectedCards => _cardsByArea.GetValueOrDefault(SelectedArea) ?? [];
 
 	// İki alanın kartları ayrı tutuluyor: alan değiştirip geri gelince yarım girilmiş değerler kaybolmasın.
-	private readonly Dictionary<Area, List<ItemCardViewModel>> _cardsByArea = [];
+	private Dictionary<Area, List<ItemCardViewModel>> _cardsByArea = [];
 
 	[ObservableProperty]
 	public partial string DateText { get; set; } = "";
@@ -229,7 +229,9 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		var todayList = await entries.GetEntriesForDateAsync(today);
 		var todayEntries = todayList.ToLookup(e => e.TrackItemId);
 
-		_cardsByArea.Clear();
+		// Yeni kartlar önce yerelde kurulur, sonra tek seferde yerleştirilir. Aradaki beklemelerde ekrandaki eski kartlara
+		// dokunulursa kaydedilmemiş sayısı yarım dolu sözlükten hesaplanıp Kaydet çubuğu yanlışlıkla kaybolmasın.
+		var cardsByArea = new Dictionary<Area, List<ItemCardViewModel>>();
 		foreach (var area in Enum.GetValues<Area>())
 		{
 			var cards = new List<ItemCardViewModel>();
@@ -251,8 +253,9 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 					card.ApplyDraft(draft);
 				cards.Add(card);
 			}
-			_cardsByArea[area] = cards;
+			cardsByArea[area] = cards;
 		}
+		_cardsByArea = cardsByArea;
 		// Kartlar yenilendi; görünmeyen alanın listesi eski kartları tutmasın. O alan açıldığında yeni kartlarla kurulur.
 		// Açılışta iki alanı birden kurmamak da bu yüzden: açılış süresi yalnızca seçili alana bağlı kalsın.
 		foreach (var area in Enum.GetValues<Area>().Where(a => a != SelectedArea))

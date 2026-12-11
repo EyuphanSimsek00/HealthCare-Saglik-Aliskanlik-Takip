@@ -70,7 +70,7 @@
                 <Label Grid.Column="1" Text="/" FontSize="30" TextColor="{StaticResource TextSecondary}" VerticalOptions="Center" />
                 <Border Grid.Column="2" Style="{StaticResource InputField}">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                        <Entry Text="{Binding BpLowText}" Keyboard="Numeric" Placeholder="Küçük" MaxLength="5"
+                        <Entry x:Name="BpLowEntry" Text="{Binding BpLowText}" Keyboard="Numeric" Placeholder="Küçük" MaxLength="5"
                                FontSize="18" HorizontalTextAlignment="Center" VerticalOptions="Center"
                                SemanticProperties.Description="Tansiyon küçük değer" />
                         <Label Grid.Column="1" Text="{Binding Item.Unit}" Style="{StaticResource CardDetail}" VerticalOptions="Center" />

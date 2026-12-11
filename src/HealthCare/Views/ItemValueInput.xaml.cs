@@ -29,8 +29,9 @@ public partial class ItemValueInput : ContentView
 		_bpLowEntry = null;
 		InputHost.Content = card is null ? null : Build(InputTemplateFor(card));
 		DurationHost.Content = card is { ShowDuration: true } ? Build("DurationInput") : null;
-		if (card is { ShowBloodPressure: true } && InputHost.Content is Grid bp)
-			_bpLowEntry = bp.Children.OfType<Border>().Last().Content is Grid low ? low.Children.OfType<Entry>().FirstOrDefault() : null;
+		// Kalıp içindeki adlar kalıbın kendi ad alanında; kalıbın düzeni değişse de kutu adıyla bulunur.
+		if (card is { ShowBloodPressure: true } && InputHost.Content is { } bp)
+			_bpLowEntry = bp.FindByName<Entry>("BpLowEntry");
 	}
 
 	/// <summary>Tipe göre kalıp adı; seçim mantığı modeldeki Show... bayraklarıyla aynı.</summary>
