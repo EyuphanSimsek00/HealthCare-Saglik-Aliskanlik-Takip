@@ -72,23 +72,65 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		PerfLog.AfterNextFrame($"Alan geçişi ({area})", watch);
 	}
 
+	/// <summary>
+	/// Boş listeye ilk kurulumda ilk bu kadar kart tek seferde konur (telefonda ekrana aşağı yukarı bu kadarı sığıyor);
+	/// gerisi birer birer, her biri kendi karesinde eklenir. Hepsi tek seferde kurulunca ekran kartlar bitene kadar
+	/// donuyordu (Günlük'te ~0,8 sn, 2026-12-11 ölçümü); böylece üstteki kartlar önce görünür.
+	/// </summary>
+	private const int FirstCardBatch = 3;
+
+	/// <summary>Kartları birer birer ekleyen döngü, yeni bir kurulum başlayınca bununla durur.</summary>
+	private int _showGeneration;
+
 	private void ShowCardsOfSelectedArea()
 	{
 		var cards = SelectedCards;
 		var shown = ShownCardsOf(SelectedArea);
-		// Bu alanın görünümleri daha önce aynı kartlarla kurulduysa dokunulmaz; geçiş yalnızca görünürlüğü değiştirir.
-		if (!shown.SequenceEqual(cards))
+		var generation = ++_showGeneration;
+		// Bu alanın görünümleri aynı kartlarla kurulduysa dokunulmaz; geçiş yalnızca görünürlüğü değiştirir. Kurulum
+		// araya giren bir alan geçişiyle yarım kaldıysa kaldığı yerden sürer.
+		var isPrefix = shown.Count <= cards.Count && shown.SequenceEqual(cards.Take(shown.Count));
+		if (!isPrefix)
 		{
+			// Dolu liste yenileniyor (başka sayfada veri değişti): eskisi gibi tek seferde kurulur. Parça parça kurulsa
+			// sayfa bir an kısalır, aşağı kaydırılmış ekran yukarı zıplardı.
 			shown.Clear();
 			foreach (var card in cards)
-			{
-				var cardWatch = System.Diagnostics.Stopwatch.StartNew(); // GEÇİCİ ölçüm
 				shown.Add(card);
-				PerfLog.Write($"    Kart {card.Name} ({card.Item.MeasureType}, {card.Item.Frequency}): {cardWatch.ElapsedMilliseconds} ms");
-			}
+		}
+		else
+		{
+			while (shown.Count < Math.Min(cards.Count, FirstCardBatch))
+				AddCard(shown, cards[shown.Count]);
+			if (shown.Count < cards.Count)
+				AddRemainingCards(shown, cards, generation);
 		}
 		ShowEmptyHealth = IsHealth && cards.Count == 0;
 		RefreshHasChanges();
+	}
+
+	/// <summary>
+	/// Kalan kartları birer birer ekler. Her eklemeden sonra Android önce ekranı çizer, sonra sıradaki ekleme çalışır;
+	/// arada dokunuş ve kaydırma da işlenir. Alan değişir ya da sayfa yeniden yüklenirse döngü durur.
+	/// async void bilerek: kart kurulurken çıkan hata önceki gibi uygulamayı düşürsün, sessizce kaybolmasın.
+	/// </summary>
+	private async void AddRemainingCards(ObservableCollection<ItemCardViewModel> shown, List<ItemCardViewModel> cards, int generation)
+	{
+		while (shown.Count < cards.Count)
+		{
+			await Task.Yield();
+			if (generation != _showGeneration)
+				return;
+			AddCard(shown, cards[shown.Count]);
+		}
+		PerfLog.Write("Kartların hepsi eklendi"); // GEÇİCİ ölçüm
+	}
+
+	private static void AddCard(ObservableCollection<ItemCardViewModel> shown, ItemCardViewModel card)
+	{
+		var cardWatch = System.Diagnostics.Stopwatch.StartNew(); // GEÇİCİ ölçüm
+		shown.Add(card);
+		PerfLog.Write($"    Kart {card.Name} ({card.Item.MeasureType}, {card.Item.Frequency}): {cardWatch.ElapsedMilliseconds} ms"); // GEÇİCİ ölçüm
 	}
 
 	/// <summary>Kaydet butonu yalnızca kaydedilmemiş bir değer varken görünür.</summary>
