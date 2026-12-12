@@ -1,0 +1,21 @@
+name: Testler
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # SDK sürümü global.json'dan okunur, yerelde ne kullanılıyorsa CI'da da o çalışsın
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # MAUI projesi Android iş yükü istediği için burada derlenmez; iş kuralları Core'da, testler de onu sınar
+      - name: Core testleri
+        run: dotnet test tests/HealthCare.Core.Tests/HealthCare.Core.Tests.csproj --configuration Release
