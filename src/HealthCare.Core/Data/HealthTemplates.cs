@@ -13,7 +13,7 @@ public record ItemTemplate(string Name, MeasureType MeasureType, string? Unit, F
 public static class HealthTemplates
 {
     /// <summary>
-    /// Kullanıcının seçtiği hazır sağlık kalemleri: ilk 7'si 2026-11-13'te (araştırma: context/arastirma-saglik-kalemleri.md),
+    /// Kalem ekle'de sunulan hazır sağlık kalemleri: ilk 7'si 2026-11-13'te,
     /// Alkol 2026-11-16'da. Otomatik eklenmezler; 7 kalem sınırı yüzünden hepsi birden gelseydi alan ilk açılışta dolardı.
     /// </summary>
     public static IReadOnlyList<ItemTemplate> All { get; } =

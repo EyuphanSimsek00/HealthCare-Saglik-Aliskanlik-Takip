@@ -50,7 +50,7 @@ public static class NumberStep
 
 /// <summary>
 /// Bir sayı kutusunun − / + düğmeleri. Boş kutudan başlanıp yalnızca düğmelerle oynanırsa başlangıca dönünce kutu yeniden
-/// boşalır, Kaydet de kaybolur; 0 kalsaydı değer girilmiş sayılırdı (kullanıcı kararı, 2026-11-18):
+/// boşalır, Kaydet de kaybolur; 0 kalsaydı değer girilmiş sayılırdı (2026-11-18):
 /// + ile başlandıysa 0'a inen − (+ − , + + − −), − ile başlandıysa (kutu 0) basılan + kutuyu boşaltır.
 /// Kayıtlı ya da elle yazılmış bir değerden geri sayarken 2 → 1 → 0 olağan iner. Kutu arada elle değiştirilirse
 /// bu "boştan başladı" bilgisi unutulur. Her sayı kutusunun kendi örneği olur.

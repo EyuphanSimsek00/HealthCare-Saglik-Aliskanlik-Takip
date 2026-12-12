@@ -33,7 +33,7 @@ public static class DisplayNames
     };
 
     /// <summary>
-    /// Kart başındaki kısa sıklık ipucu (2026-11-17, kullanıcı kararı: yalnızca "Günde bir" kalsın). Olay kalemlerde boş:
+    /// Kart başındaki kısa sıklık ipucu (2026-11-17): yalnızca "Günde bir" yazılır. Olay kalemlerde boş:
     /// "Olay", "Sayı", "Puan" gibi iç terimler kartta görünmez; birim zaten giriş kutusunun yanında yazıyor.
     /// Periyotlu kalemde sabah/öğle/akşam çipleri kendini anlattığı için o da boş.
     /// </summary>

@@ -4,7 +4,8 @@ namespace HealthCare.Services;
 
 /// <summary>
 /// Ana ekranın kaydedilmemiş değerlerini sayfa yeniden kurulana kadar tutar. Bugün sayfası kaybolurken yazar, yeni
-/// kurulan sayfa ilk yüklemede alır. Yalnızca bellekte: Android uygulamayı kapatırsa kaybolur (kullanıcı kararı).
+/// kurulan sayfa ilk yüklemede alır. Yalnızca bellekte: Android uygulamayı kapatırsa kaybolur; telefona yazmak
+/// ayrı ve büyük bir iş olurdu, çıkıştaki soru zaten bunu hatırlatıyor.
 /// </summary>
 public sealed class TodayDrafts
 {
@@ -23,7 +24,7 @@ public sealed class TodayDrafts
 	/// <summary>
 	/// Tutulanları verir, depoyu boşaltmaz: yeni sayfa kartlarını kurmayı bitirince <see cref="Clear"/> çağırır; kurulum
 	/// yarıda kalırsa (hata ya da sayfa hemen kapandı) değerler kaybolmasın. Gün değiştiyse boş döner: dünkü değer
-	/// bugüne kaydedilmesin (kullanıcı kararı).
+	/// bugüne kaydedilmesin.
 	/// </summary>
 	public (IReadOnlyDictionary<int, CardDraft> Cards, string Note) Peek(DateTime today) =>
 		_date == today ? (_cards, _note) : (new Dictionary<int, CardDraft>(), "");

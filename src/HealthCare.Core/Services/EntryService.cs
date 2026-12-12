@@ -53,9 +53,9 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
 
     /// <summary>
     /// Ana ekranda "günde bir" ya da periyotlu kalemin bugünkü değerini değiştirir ve kaydı "güncellendi" diye işaretler.
-    /// Günde bir kalemde kaydın saati değiştirildiği an olur; kullanıcı son değeri ne zaman girdiğini görsün diye böyle istendi.
+    /// Günde bir kalemde kaydın saati değiştirildiği an olur; son değerin ne zaman girildiği kartta görünsün diye.
     /// Periyotlu kalemde saat değişmez: sabah kaydı akşam güncellenince "Sabah, 21:30" gibi döneminin dışına düşmesin
-    /// ve gerçek ölçüm saati kaybolmasın (2026-11-16 kod incelemesi, kullanıcı onayladı).
+    /// ve gerçek ölçüm saati kaybolmasın (2026-11-16).
     /// Kaydı düzelt sayfası bunu kullanmaz: orada saati kullanıcı kendisi seçtiği için <see cref="UpdateEntryAsync"/> çalışır.
     /// </summary>
     /// <exception cref="StaleEntryException">Kayıt silinmiş ya da artık bugünün kaydı değil (ekran gece yarısından önce açıldıysa).</exception>
@@ -189,7 +189,7 @@ public class EntryService(HealthCareDatabase db, TimeProvider? time = null)
             case MeasureType.Number:
                 if (entry.NumberValue is not { } n || !double.IsFinite(n))
                     throw new RuleViolationException("Bir sayı girilmelidir.");
-                // Takip edilen sayılar (su, kilo, paket, nabız...) eksi olamaz; klavye de eksi işaretini almıyor (2026-11-16, kullanıcı kararı).
+                // Takip edilen sayılar (su, kilo, paket, nabız...) eksi olamaz; klavye de eksi işaretini almıyor (2026-11-16).
                 if (n < 0)
                     throw new RuleViolationException("Değer 0 ya da daha büyük olmalıdır.");
                 OnlyNumber(entry);

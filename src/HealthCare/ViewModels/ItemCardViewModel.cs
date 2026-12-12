@@ -504,8 +504,8 @@ public partial class ItemCardViewModel : ObservableObject
 
 	/// <summary>
 	/// Kartın kaydedilmemiş girişi; ana ekran kartları yeniden kurarken (başka sayfada veri değişti) eski karttan alınıp
-	/// aynı kalemin yeni kartına konur. Böylece sayfalar arası gidip gelince seçimler kaybolmaz (kullanıcı kararı,
-	/// 2026-11-18). Kaydedilecek bir şey yoksa null. Yalnızca "Değiştir"e basılıp bir şey değiştirilmediyse de null:
+	/// aynı kalemin yeni kartına konur. Böylece sayfalar arası gidip gelince seçimler kaybolmaz; her geçişte
+	/// "kaydetmeden çıkılsın mı?" diye sormak yorucu olurdu (2026-11-18). Kaydedilecek bir şey yoksa null. Yalnızca "Değiştir"e basılıp bir şey değiştirilmediyse de null:
 	/// kayıtlı değerin eski kopyası taşınırsa başka sayfada yapılan bir düzeltmenin üstüne yazılırdı.
 	/// </summary>
 	public CardDraft? TakeDraft()

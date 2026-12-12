@@ -3,7 +3,7 @@ using HealthCare.Core.Models;
 namespace HealthCare.Core.Data;
 
 /// <summary>
-/// Günlük alanında Kalem ekle sayfasında sunulan hazır kalemler (2026-11-16, kullanıcı seçti). Sağlık'takilerle aynı
+/// Günlük alanında Kalem ekle sayfasında sunulan hazır kalemler (2026-11-16). Sağlık'takilerle aynı
 /// düzen: seçilince form dolar, eklemeden önce değiştirilebilir. Kilo, tansiyon gibi ölçümler bilerek burada değil;
 /// iki alan ayrı kalsın, Günlük'te alışkanlık kalemleri olsun diye. Otomatik eklenmezler: Günlük'te 4 kalem baştan
 /// geldiği için 7 kalem sınırında yalnızca 3 boş yer var.

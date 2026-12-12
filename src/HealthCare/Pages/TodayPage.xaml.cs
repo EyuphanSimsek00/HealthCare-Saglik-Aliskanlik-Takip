@@ -37,7 +37,7 @@ public partial class TodayPage : ContentPage
 
 	/// <summary>
 	/// Bugün'de geri tuşu uygulamayı kapatır; kaydedilmemiş değer varsa önce sorulur ki yazılanlar sessizce kaybolmasın
-	/// (kullanıcı kararı, 2026-11-18). Yan menü açıkken bu noktaya gelinmez, AppShell menüyü kapatır.
+	/// (2026-11-18). Yan menü açıkken bu noktaya gelinmez, AppShell menüyü kapatır.
 	/// </summary>
 	protected override bool OnBackButtonPressed()
 	{
