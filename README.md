@@ -62,7 +62,7 @@ Bugün ekranı gerçek bir telefonda ölçülerek hızlandırıldı. Her kart ya
 
 ### Hazır APK
 
-Son sürümün APK dosyası [Releases](https://github.com/EyuphanSimsek00/HealthCare-Saglik-Aliskanlik-Takip/releases) sayfasındadır. Android 5.0 ve üstünde, bilinmeyen kaynaklardan yüklemeye izin verilerek kurulabilir.
+Son sürümün APK dosyası [Releases](https://github.com/EyuphanSimsek00/HealthCare-Saglik-Aliskanlik-Takip/releases) sayfasındadır. APK 64 bit ARM işlemciler (arm64) için derlenir; Android 5.0 ve üstü telefonlara, bilinmeyen kaynaklardan yüklemeye izin verilerek kurulabilir.
 
 ### Kaynaktan derleme
 
