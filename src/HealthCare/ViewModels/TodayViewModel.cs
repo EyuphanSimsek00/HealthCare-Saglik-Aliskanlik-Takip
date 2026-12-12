@@ -19,11 +19,22 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 
 	private static readonly CultureInfo Turkish = new("tr-TR");
 
-	/// <summary>Seçili alanın kartları (ekranda görünenler).</summary>
-	public ObservableCollection<ItemCardViewModel> Cards { get; } = [];
+	/// <summary>
+	/// Ekrandaki kart listeleri, alan başına bir tane; yalnızca seçili alanınki görünür. Önceden tek liste vardı ve her
+	/// Günlük/Sağlık geçişinde kart görünümleri silinip baştan kuruluyordu (telefonda 1-3 sn donma). Şimdi bir alanın
+	/// görünümleri o alan ilk açıldığında kurulur, sonraki geçişlerde yalnızca hangi listenin görüneceği değişir.
+	/// </summary>
+	public ObservableCollection<ItemCardViewModel> DailyCards { get; } = [];
+
+	public ObservableCollection<ItemCardViewModel> HealthCards { get; } = [];
+
+	private ObservableCollection<ItemCardViewModel> ShownCardsOf(Area area) => area == Area.Daily ? DailyCards : HealthCards;
+
+	/// <summary>Seçili alanın kartları (kaydetme ve bekleyen sayısı yalnızca görünen alana bakar).</summary>
+	private List<ItemCardViewModel> SelectedCards => _cardsByArea.GetValueOrDefault(SelectedArea) ?? [];
 
 	// İki alanın kartları ayrı tutuluyor: alan değiştirip geri gelince yarım girilmiş değerler kaybolmasın.
-	private readonly Dictionary<Area, List<ItemCardViewModel>> _cardsByArea = [];
+	private Dictionary<Area, List<ItemCardViewModel>> _cardsByArea = [];
 
 	[ObservableProperty]
 	public partial string DateText { get; set; } = "";
@@ -57,13 +68,57 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		ShowCardsOfSelectedArea();
 	}
 
+	/// <summary>
+	/// Boş listeye ilk kurulumda ilk bu kadar kart tek seferde konur (telefonda ekrana aşağı yukarı bu kadarı sığıyor);
+	/// gerisi birer birer, her biri kendi karesinde eklenir. Hepsi tek seferde kurulunca ekran kartlar bitene kadar
+	/// donuyordu (Günlük'te ~0,8 sn, 2026-12-11 ölçümü); böylece üstteki kartlar önce görünür.
+	/// </summary>
+	private const int FirstCardBatch = 3;
+
+	/// <summary>Kartları birer birer ekleyen döngü, yeni bir kurulum başlayınca bununla durur.</summary>
+	private int _showGeneration;
+
 	private void ShowCardsOfSelectedArea()
 	{
-		Cards.Clear();
-		foreach (var card in _cardsByArea.GetValueOrDefault(SelectedArea, []))
-			Cards.Add(card);
-		ShowEmptyHealth = IsHealth && Cards.Count == 0;
+		var cards = SelectedCards;
+		var shown = ShownCardsOf(SelectedArea);
+		var generation = ++_showGeneration;
+		// Bu alanın görünümleri aynı kartlarla kurulduysa dokunulmaz; geçiş yalnızca görünürlüğü değiştirir. Kurulum
+		// araya giren bir alan geçişiyle yarım kaldıysa kaldığı yerden sürer.
+		var isPrefix = shown.Count <= cards.Count && shown.SequenceEqual(cards.Take(shown.Count));
+		if (!isPrefix)
+		{
+			// Dolu liste yenileniyor (başka sayfada veri değişti): eskisi gibi tek seferde kurulur. Parça parça kurulsa
+			// sayfa bir an kısalır, aşağı kaydırılmış ekran yukarı zıplardı.
+			shown.Clear();
+			foreach (var card in cards)
+				shown.Add(card);
+		}
+		else
+		{
+			while (shown.Count < Math.Min(cards.Count, FirstCardBatch))
+				shown.Add(cards[shown.Count]);
+			if (shown.Count < cards.Count)
+				AddRemainingCards(shown, cards, generation);
+		}
+		ShowEmptyHealth = IsHealth && cards.Count == 0;
 		RefreshHasChanges();
+	}
+
+	/// <summary>
+	/// Kalan kartları birer birer ekler. Her eklemeden sonra Android önce ekranı çizer, sonra sıradaki ekleme çalışır;
+	/// arada dokunuş ve kaydırma da işlenir. Alan değişir ya da sayfa yeniden yüklenirse döngü durur.
+	/// async void bilerek: kart kurulurken çıkan hata önceki gibi uygulamayı düşürsün, sessizce kaybolmasın.
+	/// </summary>
+	private async void AddRemainingCards(ObservableCollection<ItemCardViewModel> shown, List<ItemCardViewModel> cards, int generation)
+	{
+		while (shown.Count < cards.Count)
+		{
+			await Task.Yield();
+			if (generation != _showGeneration)
+				return;
+			shown.Add(cards[shown.Count]);
+		}
 	}
 
 	/// <summary>Kaydet butonu yalnızca kaydedilmemiş bir değer varken görünür.</summary>
@@ -174,7 +229,9 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 		var todayList = await entries.GetEntriesForDateAsync(today);
 		var todayEntries = todayList.ToLookup(e => e.TrackItemId);
 
-		_cardsByArea.Clear();
+		// Yeni kartlar önce yerelde kurulur, sonra tek seferde yerleştirilir. Aradaki beklemelerde ekrandaki eski kartlara
+		// dokunulursa kaydedilmemiş sayısı yarım dolu sözlükten hesaplanıp Kaydet çubuğu yanlışlıkla kaybolmasın.
+		var cardsByArea = new Dictionary<Area, List<ItemCardViewModel>>();
 		foreach (var area in Enum.GetValues<Area>())
 		{
 			var cards = new List<ItemCardViewModel>();
@@ -196,8 +253,13 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 					card.ApplyDraft(draft);
 				cards.Add(card);
 			}
-			_cardsByArea[area] = cards;
+			cardsByArea[area] = cards;
 		}
+		_cardsByArea = cardsByArea;
+		// Kartlar yenilendi; görünmeyen alanın listesi eski kartları tutmasın. O alan açıldığında yeni kartlarla kurulur.
+		// Açılışta iki alanı birden kurmamak da bu yüzden: açılış süresi yalnızca seçili alana bağlı kalsın.
+		foreach (var area in Enum.GetValues<Area>().Where(a => a != SelectedArea))
+			ShownCardsOf(area).Clear();
 		ShowCardsOfSelectedArea();
 		await RefreshFlowSummaryAsync(todayList);
 		_loadedVersion = version;
@@ -281,7 +343,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 
 	private void RefreshHasChanges()
 	{
-		var pending = Cards.Count(c => c.HasChange);
+		var pending = SelectedCards.Count(c => c.HasChange);
 		PendingText = $"{pending} kalem kaydedilmedi";
 		HasChanges = pending > 0;
 	}
@@ -301,7 +363,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	{
 		if (await ReloadIfStaleAsync())
 			return;
-		var toSave = Cards.Where(c => c.HasChange).ToList();
+		var toSave = SelectedCards.Where(c => c.HasChange).ToList();
 		foreach (var card in toSave)
 		{
 			try

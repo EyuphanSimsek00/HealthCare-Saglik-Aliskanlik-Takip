@@ -12,6 +12,27 @@ public partial class TodayPage : ContentPage
 		BindingContext = _viewModel = viewModel;
 		_viewModel.ScrollToTopRequested += () => _ = Scroller.ScrollToAsync(0, 0, animated: true);
 		_viewModel.SavedNotice += message => _ = ShowNoticeAsync(message);
+		_viewModel.PropertyChanged += (_, e) =>
+		{
+			if (e.PropertyName == nameof(TodayViewModel.SelectedArea))
+				HideKeyboard();
+		};
+	}
+
+	/// <summary>
+	/// Alan değişince odaktaki kutu bırakılır ve klavye kapanır. Diğer alanın kartları artık silinmiyor, yalnızca
+	/// gizleniyor; bu yapılmazsa klavye açık kalıyor ve yazılanlar görünmeyen kutuya gidiyordu (telefonda görüldü).
+	/// </summary>
+	private static void HideKeyboard()
+	{
+#if ANDROID
+		var activity = Platform.CurrentActivity;
+		if (activity?.CurrentFocus is not { } focused)
+			return;
+		var keyboard = activity.GetSystemService(Android.Content.Context.InputMethodService) as Android.Views.InputMethods.InputMethodManager;
+		keyboard?.HideSoftInputFromWindow(focused.WindowToken, Android.Views.InputMethods.HideSoftInputFlags.None);
+		focused.ClearFocus();
+#endif
 	}
 
 	/// <summary>
