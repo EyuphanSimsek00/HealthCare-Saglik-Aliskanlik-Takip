@@ -185,7 +185,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 	/// <summary>
 	/// Kartları veri tabanından baştan kurar ve her kalemin kaydedilmemiş değerini yeni kartına taşır (kalem pasife
 	/// çekildiyse düşer). Değerler, aynı sayfa yeniden yükleniyorsa eski kartlardan, sayfa yeni kurulduysa bir önceki
-	/// sayfanın bıraktıklarından gelir. Gün değiştiyse taşınmaz: dünkü değer bugüne kaydedilmesin (kullanıcı kararı).
+	/// sayfanın bıraktıklarından gelir. Gün değiştiyse taşınmaz: dünkü değer bugüne kaydedilmesin.
 	/// </summary>
 	public async Task LoadAsync()
 	{
@@ -391,7 +391,7 @@ public partial class TodayViewModel(HealthCareDatabase database, TrackItemServic
 
 	/// <summary>
 	/// Çıkarken kaybolacak olanların kısa özeti ("2 kalem ve not kaydedilmedi."); hiçbir şey yoksa boş. Geri tuşuyla
-	/// uygulamadan çıkmadan önce sorulur (kullanıcı kararı, 2026-11-18). İki alan da sayılır: Günlük'te yazılıp Sağlık'a
+	/// uygulamadan çıkmadan önce sorulur ki yazılanlar sessizce kaybolmasın (2026-11-18). İki alan da sayılır: Günlük'te yazılıp Sağlık'a
 	/// geçilince o değerler ekranda görünmez ama hâlâ bekler. Sağlık'tayken gizli kalan yarım not da sayılır.
 	/// </summary>
 	public string? UnsavedSummary

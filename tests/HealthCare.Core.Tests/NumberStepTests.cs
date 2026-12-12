@@ -69,7 +69,7 @@ public class NumberStepTests
     [Fact]
     public void Stepper_PlusPlusMinusMinus_FromEmpty_GivesEmptyBoxBack()
     {
-        // Boştan yalnızca düğmelerle oynanınca başlangıca dönüş kutuyu boşaltır (kullanıcı kararı).
+        // Boştan yalnızca düğmelerle oynanınca başlangıca dönüş kutuyu boşaltır.
         var stepper = new NumberStepper();
         var text = stepper.Step("", 1);
         text = stepper.Step(text, 1);
